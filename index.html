@@ -71,6 +71,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);min-height:44px;margin-left:auto}
 .chk input{width:18px;height:18px;accent-color:var(--ac)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.unk{text-decoration:underline wavy #e5484d;text-decoration-thickness:1.5px;text-underline-offset:3px}
 </style>
 <div id="pane-texto" class="pane">
 <main class="wrap">
@@ -91,6 +92,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
     <button class="cp" id="cp" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar texto</span></button>
     <label class="chk"><input type="checkbox" id="mk" checked> Marcar o que mudou</label>
    </div>
+   <p class="hint" id="unkn" hidden>As palavras com sublinhado vermelho eu não reconheci. Confere se estão certas ou ensina elas lá embaixo.</p>
   </section>
  </div>
 </main>
@@ -222,11 +224,48 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="tbtn" hidden></button></div>
 <script>
 const Corretor=(()=>{
+const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const skel=w=>strip(w.toLowerCase().replace(/ç/g,'c'));
+function key(w){
+  let s=w.toLowerCase().replace(/ç/g,'s');
+  s=strip(s);
+  s=s.replace(/^h/,'').replace(/ch/g,'x').replace(/sh/g,'x').replace(/lh/g,'li').replace(/nh/g,'ni')
+   .replace(/qu(?=[ei])/g,'k').replace(/qu/g,'ku').replace(/c(?=[ei])/g,'s').replace(/c/g,'k')
+   .replace(/g(?=[ei])/g,'j').replace(/xs/g,'s').replace(/sc(?=[ei])/g,'s').replace(/z/g,'s')
+   .replace(/y/g,'i').replace(/w/g,'v').replace(/^i(?=[snm])/,'e').replace(/([^r])\1+/g,'$1');
+  return s;
+}
+const AB='abcdefghijklmnopqrstuvwxyzáàâãéêíóôõúç';
+function ed1(w){
+  const o=new Set();
+  for(let i=0;i<=w.length;i++){
+    if(i<w.length)o.add(w.slice(0,i)+w.slice(i+1));
+    if(i<w.length-1)o.add(w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2));
+    for(const c of AB){if(i<w.length)o.add(w.slice(0,i)+c+w.slice(i+1));o.add(w.slice(0,i)+c+w.slice(i))}
+  }
+  o.delete(w);return o;
+}
+let V=null,ERR=null,SKEL=null,KEY=null,UNK=new Set();
+function load(txt){
+  const [a,b='']=txt.split('\n#\n');
+  V=new Map();SKEL=new Map();KEY=new Map();ERR=new Map();
+  a.split('\n').forEach((w,i)=>{if(!w)return;V.set(w,i);const s=skel(w),k=key(w);if(!SKEL.has(s))SKEL.set(s,w);if(!KEY.has(k))KEY.set(k,w)});
+  b.split('\n').forEach(l=>{const i=l.indexOf(' ');if(i>0)ERR.set(l.slice(0,i),l.slice(i+1))});
+  return V.size;
+}
+function suggest(w,nameOnly){
+  const s=SKEL.get(skel(w));if(s&&s!==w)return s;
+  if(nameOnly)return null;
+  const k=KEY.get(key(w));if(k&&k!==w&&Math.abs(k.length-w.length)<=2)return k;
+  if(w.length<4)return null;
+  let best=null,br=1e9;for(const e of ed1(w)){const r=V.get(e);if(r!=null&&r<br){br=r;best=e}}
+  return best;
+}
 const D={};
 `nao:não voce:você voces:vocês vc:você vcs:vocês tb:também tbm:também tmb:também tambem:também porem:porém alguem:alguém ninguem:ninguém ngm:ninguém alem:além ate:até ja:já la:lá so:só pe:pé fe:fé cafe:café sera:será entao:então estao:estão sao:são mae:mãe maes:mães irma:irmã irmas:irmãs amanha:amanhã manha:manhã tres:três mes:mês ingles:inglês portugues:português facil:fácil dificil:difícil faceis:fáceis dificeis:difíceis util:útil uteis:úteis inutil:inútil agua:água area:área ferias:férias familia:família historia:história historias:histórias memoria:memória vitoria:vitória gloria:glória trajetoria:trajetória sabado:sábado sabados:sábados musica:música musicas:músicas video:vídeo videos:vídeos numero:número numeros:números pagina:página paginas:páginas publico:público publica:pública proximo:próximo proxima:próxima proximos:próximos ultimo:último ultima:última ultimos:últimos unico:único unica:única otimo:ótimo otima:ótima pessimo:péssimo pessima:péssima rapido:rápido rapida:rápida medico:médico medica:médica duvida:dúvida duvidas:dúvidas obvio:óbvio obvia:óbvia serio:sério logico:lógico logica:lógica tecnico:técnico pratico:prático basico:básico basica:básica classico:clássico fisica:física quimica:química matematica:matemática politica:política apos:após atras:atrás atraz:atrás alias:aliás ola:olá sofa:sofá ve:vê le:lê cha:chá tenis:tênis onibus:ônibus lapis:lápis virus:vírus bonus:bônus inicio:início exercicio:exercício negocio:negócio negocios:negócios silencio:silêncio premio:prêmio predio:prédio espaco:espaço comeco:começo cabeca:cabeça forca:força preco:preço precos:preços servico:serviço faco:faço acucar:açúcar almoco:almoço moca:moça moco:moço crianca:criança criancas:crianças danca:dança licenca:licença diferenca:diferença esperanca:esperança seguranca:segurança mudanca:mudança lembranca:lembrança cansaco:cansaço abraco:abraço abracos:abraços pedaco:pedaço braco:braço bracos:braços palhaco:palhaço fumaca:fumaça praca:praça graca:graça gracas:graças conheco:conheço parabens:parabéns proprio:próprio propria:própria heroi:herói chapeu:chapéu ceu:céu papeis:papéis aneis:anéis hoteis:hotéis pasteis:pastéis movel:móvel automovel:automóvel saude:saúde conteudo:conteúdo bau:baú egoista:egoísta saida:saída juizo:juízo orgao:órgão tao:tão ta:tá to:tô eh:é ne:né neh:né hj:hoje cmg:comigo ctg:contigo msm:mesmo mt:muito mto:muito mta:muita mts:muitos mtos:muitos mtas:muitas agr:agora dps:depois td:tudo tds:todos oq:o_que oque:o_que kd:cadê cade:cadê sla:sei_lá vdd:verdade pfv:por_favor obg:obrigado fzr:fazer qnd:quando qdo:quando qto:quanto blz:beleza flw:falou vlw:valeu mds:meu_Deus nd:nada cm:com tlg:tá_ligado n:não deus:Deus derrepente:de_repente concerteza:com_certeza comcerteza:com_certeza agente:a_gente porisso:por_isso apartir:a_partir denovo:de_novo encima:em_cima porfavor:por_favor aver:a_ver seje:seja esteje:esteja menas:menos mendingo:mendigo poblema:problema pobrema:problema poblemas:problemas quiz:quis puz:pus atravez:através atraves:através analizar:analisar pesquizar:pesquisar exesso:excesso excecao:exceção excessao:exceção enchergar:enxergar chingar:xingar mecher:mexer mechendo:mexendo bixo:bicho xato:chato xata:chata dexa:deixa dexar:deixar dexei:deixei dexou:deixou bejo:beijo bejos:beijos quejo:queijo caxa:caixa baxo:baixo baxa:baixa dinhero:dinheiro primero:primeiro primera:primeira verdadero:verdadeiro brasilero:brasileiro brasilera:brasileira intero:inteiro intera:inteira otro:outro otra:outra otros:outros otras:outras poco:pouco pocos:poucos loco:louco loca:louca vo:vou trousse:trouxe trouce:trouxe fis:fiz fes:fez quizer:quiser quizesse:quisesse presiso:preciso presisa:precisa presisar:precisar aconteseu:aconteceu acontese:acontece conheser:conhecer nescessario:necessário nessesario:necessário necessario:necessário nescessidade:necessidade exelente:excelente exeto:exceto agradeso:agradeço comesar:começar comessar:começar comesou:começou comessou:começou almosso:almoço almosar:almoçar cabesa:cabeça pesoa:pessoa pesoas:pessoas trabaio:trabalho intendi:entendi intende:entende intender:entender iscola:escola istudar:estudar esquese:esquece esqueser:esquecer posivel:possível pocivel:possível mermo:mesmo frustado:frustrado pertubar:perturbar pertubado:perturbado impecilho:empecilho cabeleleiro:cabeleireiro mortandela:mortadela iorgute:iogurte previlegio:privilégio beneficiente:beneficente metereologia:meteorologia adevogado:advogado github:GitHub whatsapp:WhatsApp zap:WhatsApp youtube:YouTube instagram:Instagram insta:Instagram tiktok:TikTok google:Google javascript:JavaScript html:HTML css:CSS`
 .split(' ').forEach(p=>{const i=p.indexOf(':');D[p.slice(0,i)]=p.slice(i+1).replace(/_/g,' ')});
 
-const SUJ=new Set('ele ela isso isto aquilo voce você quem que oque onde como qual tudo nada ninguem ninguém aí ai já ja hoje agora aqui lá la isso ela'.split(' '));
+const SUJ=new Set('porque pois também sempre não nao ele ela isso isto aquilo voce você quem que oque onde como qual tudo nada ninguem ninguém aí ai já ja hoje agora aqui lá la isso ela'.split(' '));
 const EPOS=new Set('bom boa ruim legal chato chata verdade mentira sério serio melhor pior top certo errado claro lindo linda feio feia dificil difícil facil fácil tao tão dia hora demais impossível impossivel possível possivel normal foda brabo braba'.split(' '));
 const ESTA_PREV=new Set('ele ela isso isto aquilo voce você tudo nada que quem onde como ja já não nao agora ainda aqui lá la aí ai sempre'.split(' '));
 const ESTA_NEXT=new Set('bem mal certo errado aqui ai aí la lá com sem muito tudo na no em pronto chovendo'.split(' '));
@@ -261,6 +300,16 @@ function fixWord(lw,prev,next,ctx){
   if(lw==='as'&&next==='vezes')return 'às';
   if(lw==='mim'&&/^\p{L}+[aei]r$/u.test(next)&&next.length>3)return 'eu';
   if(D[lw]!=null)return D[lw];
+  if(V){
+    if(ctx.name){const g=suggest(lw,true);return g||lw}
+    if(ERR.has(lw))return ERR.get(lw);
+    if(V.has(lw))return lw;
+    const s=suf(lw);if(s!==lw&&V.has(s))return s;
+    const g=suggest(lw);if(g)return g;
+    if(s!==lw)return s;
+    if(lw.length>1)UNK.add(lw);
+    return lw;
+  }
   return suf(lw);
 }
 
@@ -275,6 +324,7 @@ function normalize(t){
 }
 
 function correct(text,custom){
+  UNK=new Set();
   const t=normalize(text);
   const parts=t.split(/([\p{L}\p{M}\p{N}]+)/u);
   const W=[];for(let i=1;i<parts.length;i+=2)W.push(i);
@@ -297,7 +347,7 @@ function correct(text,custom){
     let r;
     if(/\d/.test(lw)||LAUGH.test(lw))r=orig;
     else{
-      r=fixWord(lw,prev,next,{start:startOf[k],q:qOf[k],custom});
+      r=fixWord(lw,prev,next,{start:startOf[k],q:qOf[k],custom,name:!startOf[k]&&/^\p{Lu}/u.test(orig)&&orig!==orig.toUpperCase()});
       if(r===lw)r=orig;
       else if(orig.length>1&&orig===orig.toUpperCase()&&/\p{Lu}/u.test(orig))r=r.toUpperCase();
       else if(/^\p{Lu}/u.test(orig))r=r[0].toUpperCase()+r.slice(1);
@@ -326,6 +376,8 @@ function correct(text,custom){
      .replace(/,\s*([.!?])/g,'$1')
      .replace(/([,.!?])(?=[\p{L}\p{N}])/gu,'$1 ')
      .replace(/ {2,}/g,' ');
+  s=s.replace(/\b([Aa])s vezes\b/g,(m,a)=>(a==='A'?'À':'à')+'s vezes')
+     .replace(/\b(ontem|hoje|amanhã|sexta|sábado|domingo|segunda|terça|quarta|quinta) a (noite|tarde)\b/gi,'$1 à $2');
   s=s.split('\n').map(line=>{
     let l=line.trim();if(!l)return '';
     l=l.replace(/^,\s*/,'');
@@ -345,7 +397,7 @@ function diff(a,b){
   while(j<m){if(i<n&&A[i]===B[j]){i++;j++}else if(i<n&&L[i+1][j]>=L[i][j+1])i++;else{ch.add(j);j++}}
   return ch;
 }
-return{correct,diff};
+return{correct,diff,load,get unknown(){return UNK},get loaded(){return !!V}};
 })();
 </script>
 <script>
@@ -368,8 +420,15 @@ function run(){
   const r=Corretor.correct(t,custom);last=r;
   const ch=Corretor.diff(t,r);let w=-1;
   out.className='out'+($('mk').checked?'':' nomark');
-  out.innerHTML=r.split(/(\s+)/).map(p=>{if(!p||/^\s+$/.test(p))return esc(p);w++;return ch.has(w)?'<mark>'+esc(p)+'</mark>':esc(p)}).join('');
-  $('nch').textContent=ch.size?ch.size+(ch.size===1?' correção':' correções'):'Tudo certo';
+  const U=Corretor.unknown;
+  out.innerHTML=r.split(/(\s+)/).map(p=>{if(!p||/^\s+$/.test(p))return esc(p);w++;
+    const bare=p.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    let h=esc(p);if(U.has(bare))h='<span class="unk" title="Não reconheci essa palavra">'+h+'</span>';
+    return ch.has(w)?'<mark>'+h+'</mark>':h}).join('');
+  const parts=[];if(ch.size)parts.push(ch.size+(ch.size===1?' correção':' correções'));
+  if(U.size)parts.push(U.size+(U.size===1?' palavra que não reconheci':' palavras que não reconheci'));
+  $('nch').textContent=parts.length?parts.join(' · '):(Corretor.loaded?'Tudo certo':'Carregando dicionário…');
+  $('unkn').hidden=!U.size;
 }
 let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,120)});
 $('mk').addEventListener('change',()=>out.classList.toggle('nomark',!$('mk').checked));
@@ -397,6 +456,8 @@ $('addf').addEventListener('submit',e=>{
   custom[a]=b;saveC();list();run();$('w1').value='';$('w2').value='';$('w1').focus();
 });
 list();run();
+fetch('palavras.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(tx=>{Corretor.load(tx);run();document.dispatchEvent(new Event('dicionario'))})
+  .catch(()=>{$('nch').textContent='Não consegui carregar o dicionário';});
 }
 </script>
 <script>
@@ -683,6 +744,7 @@ $('pclr').onclick=()=>{
   armed=false;$('pclr').textContent='Limpar tudo';
   F.forEach(k=>$(k).value='');files.splice(0).forEach(f=>URL.revokeObjectURL(f.url));saveD();renderFiles();
 };
+document.addEventListener('dicionario',build);
 show(SUBS[start]?start:'texto');
 renderFiles();
 }
