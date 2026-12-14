@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corretor de textos</title>
+<meta name="claude:search" content="Site de correção de textos em português que funciona sem inteligência artificial, com regras próprias. Na aba Texto a pessoa digita e o texto corrigido aparece na hora, com marcações e botão de copiar. Na aba Prompt ela descreve uma ideia em três partes, descrição, projeto e interface, e o site monta um prompt detalhado para IA, com print de tela recortável e arquivos de exemplo anexados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amigável, leve, de uso diário
+   IDEA: a folha de caderno com a caneta do professor marcando o que mudou
+   PICTURE: o próprio corretor, teu texto em cima e o texto corrigido com marca-texto embaixo
+   COLOUR and TYPE: branco, tinta escura, coral de caneta e marca-texto amarelo; Nunito
+   LAYOUT: cabeçalho com abas, dois cartões empilhados (lado a lado no PC), palavras ensinadas no fim */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0f1117);--card:light-dark(#fff,#191c25);--ink:light-dark(#14161c,#eef0f6);--mute:light-dark(#6b7080,#9aa0b2);--line:light-dark(#e4e6ee,#2a2e3a);--ac:#ff4d5e;--hl:light-dark(#ffe58a,#6b5a12);--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--ac);display:grid;place-items:center;flex:none}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
+.sub{font-size:13px;color:var(--mute)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px}
+.tab{flex:none;border:0;background:none;border-radius:11px;min-height:44px;padding:0 16px;font-weight:700;color:var(--mute);font-size:15px}
+.tab[aria-selected=true]{background:var(--ac);color:#fff}
+.tab:disabled{cursor:default;opacity:.55}
+.tab small{font-weight:600;font-size:13px}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></div>
+   <div><h1>Corretor</h1><div class="sub" id="hsub">Corrige na hora, direto no site</div></div>
+  </div>
+  <nav role="tablist">
+   <button class="tab" role="tab" aria-selected="true" data-p="texto">Texto</button>
+   <button class="tab" role="tab" aria-selected="false" data-p="prompt">Prompt</button>
+   <button class="tab" role="tab" aria-selected="false" disabled>Aba 3 <small>em breve</small></button>
+  </nav>
+ </div>
+</header>
+
+<style>
+main{padding:20px 0 40px}
+.grid{display:grid;gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 12px;display:flex;flex-direction:column}
+.card h2{font-size:15px;margin:0 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .n{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute)}
+textarea{width:100%;min-height:200px;flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.55;resize:vertical}
+.out{flex:1;min-height:200px;border-left:4px solid var(--ac);background:var(--bg);border-radius:6px 12px 12px 6px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+.out.empty{color:var(--mute);font-size:15px}
+mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
+.nomark mark{background:none;padding:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.cp{display:inline-flex;align-items:center;gap:8px;background:var(--ac);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:800;font-size:15px;transition:transform .1s,background .3s}
+.cp:active{transform:scale(.96)}
+.cp.ok{background:var(--ok)}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;font-weight:700;font-size:14px;color:var(--mute)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);min-height:44px;margin-left:auto}
+.chk input{width:18px;height:18px;accent-color:var(--ac)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<div id="pane-texto" class="pane">
+<main class="wrap">
+ <div class="grid">
+  <section class="card">
+   <h2>Teu texto <span class="n" id="cnt">0 caracteres</span></h2>
+   <textarea id="in" aria-label="Teu texto" placeholder="Escreve do teu jeito aqui…">mano eu nao sei oque fazer hoje ta muito calor ai fiquei em casa mas amanha vou sair com o pessoal pq sabado e dia de jogo ne</textarea>
+   <div class="row">
+    <button class="ghost" id="clr" type="button">Limpar</button>
+    <button class="ghost" id="ex" type="button">Outro exemplo</button>
+   </div>
+   <p class="hint">Já deixei um exemplo escrito. Apaga e escreve o teu.</p>
+  </section>
+  <section class="card">
+   <h2>Corrigido <span class="n" id="nch"></span></h2>
+   <div class="out" id="out" aria-live="polite"></div>
+   <div class="row">
+    <button class="cp" id="cp" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar texto</span></button>
+    <label class="chk"><input type="checkbox" id="mk" checked> Marcar o que mudou</label>
+   </div>
+  </section>
+ </div>
+</main>
+
+<style>
+.teach{margin-top:16px}
+.teach summary{cursor:pointer;font-weight:800;font-size:15px;min-height:44px;display:flex;align-items:center;list-style:none}
+.teach summary::-webkit-details-marker{display:none}
+.teach summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mute)}
+.teach[open] summary::after{content:"–"}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.add input{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px;font-size:16px}
+.add .ar{color:var(--mute);font-weight:800}
+.add button{min-height:44px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;padding:0 16px}
+@media(max-width:520px){.add{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.add button{grid-column:1/-1}}
+.list{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.list li{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px;font-size:15px}
+.list s{color:var(--mute)}
+.list button{border:0;background:none;width:32px;height:32px;border-radius:50%;color:var(--mute);font-size:18px}
+</style>
+<div class="wrap">
+ <details class="card teach">
+  <summary>Ensinar palavras</summary>
+  <p class="hint" style="margin:0 0 10px">Se o corretor errar ou não conhecer alguma palavra, ensina aqui. Fica salvo neste aparelho.</p>
+  <form class="add" id="addf">
+   <input id="w1" placeholder="Como escrevo" aria-label="Como escrevo" autocomplete="off">
+   <span class="ar">→</span>
+   <input id="w2" placeholder="Como fica certo" aria-label="Como fica certo" autocomplete="off">
+   <button type="submit">Ensinar</button>
+  </form>
+  <ul class="list" id="list"></ul>
+ </details>
+</div>
+</div>
+<div id="pane-prompt" class="pane" hidden>
+<style>
+.pintro{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:70ch}
+.pname{width:100%;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 14px;font-size:17px;font-weight:700;margin-bottom:14px}
+.parts{display:grid;gap:14px}
+@media(min-width:980px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.part h2 .num{width:28px;height:28px;border-radius:9px;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
+.part textarea{min-height:140px}
+.part .hint{margin-top:6px}
+.att{margin-top:14px}
+.att .row{margin-top:0}
+.btn2{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:800;font-size:15px}
+.files{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.files li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
+.files .th{width:56px;height:56px;border-radius:8px;flex:none;background:var(--card) center/cover no-repeat;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mute);border:1px solid var(--line)}
+.files .meta{flex:1;min-width:0}
+.files .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.files .meta span{font-size:13px;color:var(--mute)}
+.files .acts{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}
+.mini{background:none;border:0;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 8px;border-radius:10px;text-decoration:none;display:inline-flex;align-items:center}
+.mini:hover{background:var(--card)}
+.result{margin-top:14px}
+.pout{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:520px;overflow:auto}
+.pout.empty{font-family:inherit;color:var(--mute);font-size:15px}
+</style>
+<main class="wrap">
+ <p class="pintro">Escreve a ideia do teu jeito nas três partes. O prompt embaixo já sai com o português certo e as frases ajustadas pra IA entender melhor. Aperta Corrigir texto pra arrumar o que você escreveu também.</p>
+ <input class="pname" id="pn" placeholder="Nome do projeto (opcional)" aria-label="Nome do projeto" autocomplete="off">
+ <div class="parts">
+  <section class="card part">
+   <h2><span class="num">1</span>Descrição</h2>
+   <textarea id="pd" aria-label="Descrição" placeholder="O que é e pra que serve"></textarea>
+   <p class="hint">O que é a ideia, pra quem é e pra que serve.</p>
+  </section>
+  <section class="card part">
+   <h2><span class="num">2</span>Projeto</h2>
+   <textarea id="pp" aria-label="Projeto" placeholder="O que precisa ter e fazer"></textarea>
+   <p class="hint">Funções, regras, o que salva, onde vai rodar.</p>
+  </section>
+  <section class="card part">
+   <h2><span class="num">3</span>Interface</h2>
+   <textarea id="pi" aria-label="Interface" placeholder="Como quer que fique o visual"></textarea>
+   <p class="hint">Cores, telas, abas, botões, celular ou PC.</p>
+  </section>
+ </div>
+
+ <section class="card att">
+  <h2>Arquivos de exemplo <span class="n" id="nf"></span></h2>
+  <div class="row">
+   <button class="btn2" id="shot" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>Print da tela</button>
+   <button class="btn2" id="addfile" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3L15 8.5"/></svg>Adicionar arquivo</button>
+   <input type="file" id="fpick" multiple hidden>
+   <input type="file" id="ipick" accept="image/*" hidden>
+  </div>
+  <ul class="files" id="files"></ul>
+ </section>
+
+ <section class="card result">
+  <h2>Prompt pronto <span class="n" id="pcount"></span></h2>
+  <div class="pout" id="pout"></div>
+  <div class="row">
+   <button class="cp" id="pcp" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar prompt</span></button>
+   <button class="btn2" id="pfix" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Corrigir texto</button>
+   <button class="ghost" id="pclr" type="button">Limpar tudo</button>
+  </div>
+  <p class="hint" id="pnote">As imagens não vão junto quando copia o texto. Anexa elas também no Claude na hora de mandar o prompt.</p>
+ </section>
+</main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:#000b;z-index:20;display:grid;place-items:center;padding:14px}
+.modal[hidden]{display:none}
+.mbox{background:var(--card);border-radius:18px;padding:16px;width:min(960px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px}
+.mbox h3{margin:0;font-size:18px}
+.stage{display:grid;place-items:center;background:var(--bg);border-radius:12px;padding:8px;min-height:120px}
+#cv{touch-action:none;cursor:crosshair;max-width:100%;border-radius:4px}
+.mbox .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:30;display:flex;gap:10px;align-items:center;max-width:calc(100% - 28px);font-size:15px;box-shadow:0 6px 24px #0004}
+.toast[hidden]{display:none}
+.toast button{background:var(--ac);color:#fff;border:0;border-radius:999px;min-height:40px;padding:0 14px;font-weight:800;flex:none}
+</style>
+<div class="modal" id="crop" hidden role="dialog" aria-modal="true" aria-labelledby="ct">
+ <div class="mbox">
+  <h3 id="ct">Recortar imagem</h3>
+  <p class="hint" style="margin:0">Arrasta o dedo ou o mouse em cima da parte que você quer guardar.</p>
+  <div class="stage"><canvas id="cv"></canvas></div>
+  <div class="row">
+   <button class="ghost" id="ccancel" type="button">Cancelar</button>
+   <button class="ghost" id="cfull" type="button">Usar inteira</button>
+   <button class="cp" id="cok" type="button"><span>Usar recorte</span></button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="tbtn" hidden></button></div>
+<script>
+const Corretor=(()=>{
+const D={};
+`nao:não voce:você voces:vocês vc:você vcs:vocês tb:também tbm:também tmb:também tambem:também porem:porém alguem:alguém ninguem:ninguém ngm:ninguém alem:além ate:até ja:já la:lá so:só pe:pé fe:fé cafe:café sera:será entao:então estao:estão sao:são mae:mãe maes:mães irma:irmã irmas:irmãs amanha:amanhã manha:manhã tres:três mes:mês ingles:inglês portugues:português facil:fácil dificil:difícil faceis:fáceis dificeis:difíceis util:útil uteis:úteis inutil:inútil agua:água area:área ferias:férias familia:família historia:história historias:histórias memoria:memória vitoria:vitória gloria:glória trajetoria:trajetória sabado:sábado sabados:sábados musica:música musicas:músicas video:vídeo videos:vídeos numero:número numeros:números pagina:página paginas:páginas publico:público publica:pública proximo:próximo proxima:próxima proximos:próximos ultimo:último ultima:última ultimos:últimos unico:único unica:única otimo:ótimo otima:ótima pessimo:péssimo pessima:péssima rapido:rápido rapida:rápida medico:médico medica:médica duvida:dúvida duvidas:dúvidas obvio:óbvio obvia:óbvia serio:sério logico:lógico logica:lógica tecnico:técnico pratico:prático basico:básico basica:básica classico:clássico fisica:física quimica:química matematica:matemática politica:política apos:após atras:atrás atraz:atrás alias:aliás ola:olá sofa:sofá ve:vê le:lê cha:chá tenis:tênis onibus:ônibus lapis:lápis virus:vírus bonus:bônus inicio:início exercicio:exercício negocio:negócio negocios:negócios silencio:silêncio premio:prêmio predio:prédio espaco:espaço comeco:começo cabeca:cabeça forca:força preco:preço precos:preços servico:serviço faco:faço acucar:açúcar almoco:almoço moca:moça moco:moço crianca:criança criancas:crianças danca:dança licenca:licença diferenca:diferença esperanca:esperança seguranca:segurança mudanca:mudança lembranca:lembrança cansaco:cansaço abraco:abraço abracos:abraços pedaco:pedaço braco:braço bracos:braços palhaco:palhaço fumaca:fumaça praca:praça graca:graça gracas:graças conheco:conheço parabens:parabéns proprio:próprio propria:própria heroi:herói chapeu:chapéu ceu:céu papeis:papéis aneis:anéis hoteis:hotéis pasteis:pastéis movel:móvel automovel:automóvel saude:saúde conteudo:conteúdo bau:baú egoista:egoísta saida:saída juizo:juízo orgao:órgão tao:tão ta:tá to:tô eh:é ne:né neh:né hj:hoje cmg:comigo ctg:contigo msm:mesmo mt:muito mto:muito mta:muita mts:muitos mtos:muitos mtas:muitas agr:agora dps:depois td:tudo tds:todos oq:o_que oque:o_que kd:cadê cade:cadê sla:sei_lá vdd:verdade pfv:por_favor obg:obrigado fzr:fazer qnd:quando qdo:quando qto:quanto blz:beleza flw:falou vlw:valeu mds:meu_Deus nd:nada cm:com tlg:tá_ligado n:não deus:Deus derrepente:de_repente concerteza:com_certeza comcerteza:com_certeza agente:a_gente porisso:por_isso apartir:a_partir denovo:de_novo encima:em_cima porfavor:por_favor aver:a_ver seje:seja esteje:esteja menas:menos mendingo:mendigo poblema:problema pobrema:problema poblemas:problemas quiz:quis puz:pus atravez:através atraves:através analizar:analisar pesquizar:pesquisar exesso:excesso excecao:exceção excessao:exceção enchergar:enxergar chingar:xingar mecher:mexer mechendo:mexendo bixo:bicho xato:chato xata:chata dexa:deixa dexar:deixar dexei:deixei dexou:deixou bejo:beijo bejos:beijos quejo:queijo caxa:caixa baxo:baixo baxa:baixa dinhero:dinheiro primero:primeiro primera:primeira verdadero:verdadeiro brasilero:brasileiro brasilera:brasileira intero:inteiro intera:inteira otro:outro otra:outra otros:outros otras:outras poco:pouco pocos:poucos loco:louco loca:louca vo:vou trousse:trouxe trouce:trouxe fis:fiz fes:fez quizer:quiser quizesse:quisesse presiso:preciso presisa:precisa presisar:precisar aconteseu:aconteceu acontese:acontece conheser:conhecer nescessario:necessário nessesario:necessário necessario:necessário nescessidade:necessidade exelente:excelente exeto:exceto agradeso:agradeço comesar:começar comessar:começar comesou:começou comessou:começou almosso:almoço almosar:almoçar cabesa:cabeça pesoa:pessoa pesoas:pessoas trabaio:trabalho intendi:entendi intende:entende intender:entender iscola:escola istudar:estudar esquese:esquece esqueser:esquecer posivel:possível pocivel:possível mermo:mesmo frustado:frustrado pertubar:perturbar pertubado:perturbado impecilho:empecilho cabeleleiro:cabeleireiro mortandela:mortadela iorgute:iogurte previlegio:privilégio beneficiente:beneficente metereologia:meteorologia adevogado:advogado github:GitHub whatsapp:WhatsApp zap:WhatsApp youtube:YouTube instagram:Instagram insta:Instagram tiktok:TikTok google:Google javascript:JavaScript html:HTML css:CSS`
+.split(' ').forEach(p=>{const i=p.indexOf(':');D[p.slice(0,i)]=p.slice(i+1).replace(/_/g,' ')});
+
+const SUJ=new Set('ele ela isso isto aquilo voce você quem que oque onde como qual tudo nada ninguem ninguém aí ai já ja hoje agora aqui lá la isso ela'.split(' '));
+const EPOS=new Set('bom boa ruim legal chato chata verdade mentira sério serio melhor pior top certo errado claro lindo linda feio feia dificil difícil facil fácil tao tão dia hora demais impossível impossivel possível possivel normal foda brabo braba'.split(' '));
+const ESTA_PREV=new Set('ele ela isso isto aquilo voce você tudo nada que quem onde como ja já não nao agora ainda aqui lá la aí ai sempre'.split(' '));
+const ESTA_NEXT=new Set('bem mal certo errado aqui ai aí la lá com sem muito tudo na no em pronto chovendo'.split(' '));
+const DA_NEXT=new Set('pra para pro certo errado tempo'.split(' '));
+const VOC=new Set('mano mana cara véi vei velho pô po olha enfim nossa caramba gente bro amigo amiga oi olá ola opa eita vixe poxa puts ué uai ei ah oh bom então entao tipo'.split(' '));
+const VOC_NO_NEXT=new Set('dia tarde noite que de do da é e assim mesmo'.split(' '));
+const AI_SKIP=new Set('e por daí dai é tá ta vai vem você voce olha lá la até ate de do da pra para'.split(' '));
+const ENTAO_SKIP=new Set('e mas aí ai só so é até ate desde'.split(' '));
+const LAUGH=/^(k{2,}|(rs)+|(ha){2,}h?|(he){2,}|(hu)+e*)$/i;
+
+const OK=new Set('caos cacao'.split(' '));
+function suf(w){
+  if(/[à-ÿ]/i.test(w)||w.length<3||OK.has(w))return w;
+  const R=[[/cao$/,'ção',4],[/coes$/,'ções',5],[/ao$/,'ão',3],[/oes$/,'ões',5],[/aes$/,'ães',4],[/aos$/,'ãos',4],
+    [/encia(s?)$/,'ência$1',6],[/ancia(s?)$/,'ância$1',6],[/aveis$/,'áveis',6],[/iveis$/,'íveis',6],
+    [/avel$/,'ável',5],[/ivel$/,'ível',5],[/ario(s?)$/,'ário$1',5],[/orio(s?)$/,'ório$1',5],[/issim([oa]s?)$/,'íssim$1',7]];
+  for(const[re,to,min]of R)if(w.length>=min&&re.test(w))return w.replace(re,to);
+  return w;
+}
+
+function fixWord(lw,prev,next,ctx){
+  if(ctx.custom&&ctx.custom[lw]!=null)return ctx.custom[lw];
+  if(lw==='e'){if(SUJ.has(prev)||EPOS.has(next))return 'é';return lw}
+  if(lw==='esta'){if(ESTA_PREV.has(prev)||ESTA_NEXT.has(next)||/ndo$/.test(next))return 'está';return lw}
+  if(lw==='da'){if(DA_NEXT.has(next)||prev==='não'||prev==='nao')return 'dá';return lw}
+  if(lw==='ai'){if(ctx.start&&(next==='que'||next==='meu'||next==='ai'))return lw;return 'aí'}
+  if(lw==='pq'||lw==='porque'){
+    if(ctx.q&&ctx.start)return 'por que';
+    if(ctx.q&&!next)return 'por quê';
+    return 'porque';
+  }
+  if(lw==='as'&&next==='vezes')return 'às';
+  if(lw==='mim'&&/^\p{L}+[aei]r$/u.test(next)&&next.length>3)return 'eu';
+  if(D[lw]!=null)return D[lw];
+  return suf(lw);
+}
+
+function normalize(t){
+  return t.replace(/\r/g,'')
+    .replace(/\s*[—–]+\s*/g,', ')
+    .replace(/(\s)-{1,2}(\s)/g,', ')
+    .replace(/;/g,',')
+    .replace(/…/g,'.')
+    .replace(/\.{2,}/g,'.')
+    .replace(/[ \t]+/g,' ');
+}
+
+function correct(text,custom){
+  const t=normalize(text);
+  const parts=t.split(/([\p{L}\p{M}\p{N}]+)/u);
+  const W=[];for(let i=1;i<parts.length;i+=2)W.push(i);
+  const low=W.map(i=>parts[i].toLowerCase());
+  const startOf=[],qOf=[];
+  for(let k=0;k<W.length;k++){
+    const sep=parts[W[k]-1];
+    startOf[k]=k===0||/[.!?\n]/.test(sep);
+  }
+  for(let k=W.length-1,q=false;k>=0;k--){
+    const after=parts[W[k]+1]||'';
+    const m=after.match(/[.!?\n]/);
+    if(m||k===W.length-1)q=m?m[0]==='?':false;
+    qOf[k]=q;
+  }
+  const out=[];
+  for(let k=0;k<W.length;k++){
+    const orig=parts[W[k]],lw=low[k];
+    const prev=startOf[k]?'':(low[k-1]||''),next=(k+1<W.length&&!startOf[k+1])?low[k+1]:'';
+    let r;
+    if(/\d/.test(lw)||LAUGH.test(lw))r=orig;
+    else{
+      r=fixWord(lw,prev,next,{start:startOf[k],q:qOf[k],custom});
+      if(r===lw)r=orig;
+      else if(orig.length>1&&orig===orig.toUpperCase()&&/\p{Lu}/u.test(orig))r=r.toUpperCase();
+      else if(/^\p{Lu}/u.test(orig))r=r[0].toUpperCase()+r.slice(1);
+    }
+    out[k]=r;
+  }
+  const comma=k=>{const s=parts[W[k]-1];if(/^ +$/.test(s))parts[W[k]-1]=', '};
+  for(let k=0;k<W.length;k++){
+    const r=out[k].toLowerCase(),first=startOf[k],hasNext=k+1<W.length&&!startOf[k+1];
+    const pr=k>0?out[k-1].toLowerCase():'';
+    if(first&&hasNext&&VOC.has(r)&&!VOC_NO_NEXT.has(low[k+1])){const s=parts[W[k]+1];if(/^ +$/.test(s))parts[W[k]+1]=', '}
+    if(first)continue;
+    if(r==='mas'||r==='porém'||r==='contudo'||r==='entretanto')comma(k);
+    else if(r==='só'&&low[k+1]==='que'&&hasNext)comma(k);
+    else if(r==='aí'&&hasNext&&!AI_SKIP.has(pr))comma(k);
+    else if(r==='então'&&hasNext&&!ENTAO_SKIP.has(pr))comma(k);
+    else if(r==='né'&&!hasNext)comma(k);
+  }
+  for(let k=0;k<W.length;k++){
+    if(startOf[k])out[k]=out[k][0].toUpperCase()+out[k].slice(1);
+    parts[W[k]]=out[k];
+  }
+  let s=parts.join('');
+  s=s.replace(/ +([,.!?])/g,'$1')
+     .replace(/,(\s*,)+/g,',')
+     .replace(/,\s*([.!?])/g,'$1')
+     .replace(/([,.!?])(?=[\p{L}\p{N}])/gu,'$1 ')
+     .replace(/ {2,}/g,' ');
+  s=s.split('\n').map(line=>{
+    let l=line.trim();if(!l)return '';
+    l=l.replace(/^,\s*/,'');
+    if(/,$/.test(l))l=l.slice(0,-1)+'.';
+    const last=(l.match(/[\p{L}\p{N}]+$/u)||[''])[0];
+    if(last&&!LAUGH.test(last))l+='.';
+    return l[0].toUpperCase()+l.slice(1);
+  }).join('\n');
+  return s;
+}
+
+function diff(a,b){
+  const A=a.split(/\s+/).filter(Boolean),B=b.split(/\s+/).filter(Boolean);
+  const n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ch=new Set();let i=0,j=0;
+  while(j<m){if(i<n&&A[i]===B[j]){i++;j++}else if(i<n&&L[i+1][j]>=L[i][j+1])i++;else{ch.add(j);j++}}
+  return ch;
+}
+return{correct,diff};
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const inp=$('in'),out=$('out');
+const EX=['mano eu nao sei oque fazer hoje ta muito calor ai fiquei em casa mas amanha vou sair com o pessoal pq sabado e dia de jogo ne',
+'vc ta bem? to com saudade, a gente se ve denovo concerteza',
+'ele e muito legal — so que as vezes ele esta chato e nao da pra conversar',
+'pq vc nao veio ontem? eu fiquei te esperando ate tarde entao fui embora',
+'isso e pra mim fazer agora? nada aver, faz vc mesmo kkkk'];
+let exI=0,custom={};
+try{custom=JSON.parse(localStorage.getItem('corretor-palavras')||'{}')||{}}catch(e){}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let last='';
+function run(){
+  const t=inp.value;
+  $('cnt').textContent=t.length+(t.length===1?' caractere':' caracteres');
+  if(!t.trim()){out.className='out empty';out.textContent='O texto corrigido aparece aqui.';$('nch').textContent='';last='';return}
+  const r=Corretor.correct(t,custom);last=r;
+  const ch=Corretor.diff(t,r);let w=-1;
+  out.className='out'+($('mk').checked?'':' nomark');
+  out.innerHTML=r.split(/(\s+)/).map(p=>{if(!p||/^\s+$/.test(p))return esc(p);w++;return ch.has(w)?'<mark>'+esc(p)+'</mark>':esc(p)}).join('');
+  $('nch').textContent=ch.size?ch.size+(ch.size===1?' correção':' correções'):'Tudo certo';
+}
+let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,120)});
+$('mk').addEventListener('change',()=>out.classList.toggle('nomark',!$('mk').checked));
+$('clr').onclick=()=>{inp.value='';run();inp.focus()};
+$('ex').onclick=()=>{exI=(exI+1)%EX.length;inp.value=EX[exI];run()};
+const cp=$('cp'),cpl=cp.querySelector('span');
+cp.onclick=async()=>{
+  if(!last)return;let ok=false;
+  try{await navigator.clipboard.writeText(last);ok=true}catch(e){
+    try{const ta=document.createElement('textarea');ta.value=last;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0;top:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,last.length);ok=document.execCommand('copy');ta.remove()}catch(e2){}
+  }
+  if(ok){cp.classList.add('ok');cpl.textContent='Copiado!'}
+  else{const rg=document.createRange();rg.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(rg);cpl.textContent='Texto selecionado, copia'}
+  setTimeout(()=>{cp.classList.remove('ok');cpl.textContent='Copiar texto'},1800);
+};
+function saveC(){try{localStorage.setItem('corretor-palavras',JSON.stringify(custom))}catch(e){}}
+function list(){
+  const ks=Object.keys(custom).sort();
+  $('list').innerHTML=ks.length?ks.map(k=>`<li><s>${esc(k)}</s> → <b>${esc(custom[k])}</b><button type="button" data-k="${esc(k)}" aria-label="Apagar ${esc(k)}">×</button></li>`).join(''):'<li style="border:0;background:none;padding:0;color:var(--mute)">Nenhuma palavra ensinada ainda.</li>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;delete custom[b.dataset.k];saveC();list();run()});
+$('addf').addEventListener('submit',e=>{
+  e.preventDefault();const a=$('w1').value.trim().toLowerCase(),b=$('w2').value.trim();
+  if(!a||!b||/\s/.test(a))return;
+  custom[a]=b;saveC();list();run();$('w1').value='';$('w2').value='';$('w1').focus();
+});
+list();run();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUBS={texto:'Corrige na hora, direto no site',prompt:'Tua ideia virando um prompt caprichado'};
+
+/* abas */
+const tabs=[...document.querySelectorAll('.tab[data-p]')];
+function show(p){
+  tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.p===p));
+  document.querySelectorAll('.pane').forEach(x=>x.hidden=x.id!=='pane-'+p);
+  $('hsub').textContent=SUBS[p]||'';
+  try{localStorage.setItem('corretor-aba',p)}catch(e){}
+  if(location.hash!=='#'+p)history.replaceState(null,'','#'+p);
+}
+tabs.forEach(t=>t.onclick=()=>show(t.dataset.p));
+let start='texto';
+try{start=localStorage.getItem('corretor-aba')||'texto'}catch(e){}
+if(location.hash==='#prompt'||location.hash==='#texto')start=location.hash.slice(1);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SUBS[h])show(h)});
+
+/* toast */
+let tt;
+function toast(msg,label,fn){
+  $('tmsg').textContent=msg;const b=$('tbtn');
+  if(label){b.hidden=false;b.textContent=label;b.onclick=()=>{$('toast').hidden=true;fn()}}else b.hidden=true;
+  $('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,label?7000:3500);
+}
+
+/* rascunho */
+const F=['pn','pd','pp','pi'];
+const EXEMPLO={pn:'Controle de gastos',pd:'quero um site pra controlar meus gastos do mes e saber quanto sobra no final',pp:'tem que ter lugar pra colocar o salario as contas fixas e os gastos do dia a dia e mostrar quanto sobra e salvar tudo pra nao perder vai ficar no github',pi:'fundo escuro com verde e botoes grandes pq vou usar no celular com abas pra cada coisa'};
+let draft=null;
+try{draft=JSON.parse(localStorage.getItem('corretor-prompt')||'null')}catch(e){}
+F.forEach(k=>$(k).value=(draft&&draft[k]!=null)?draft[k]:EXEMPLO[k]);
+const saveD=()=>{try{const o={};F.forEach(k=>o[k]=$(k).value);localStorage.setItem('corretor-prompt',JSON.stringify(o))}catch(e){}};
+
+/* arquivos */
+const files=[];let fid=0,shots=0;
+const TXT=/\.(txt|md|html?|css|js|jsx|ts|tsx|json|csv|py|java|c|cpp|cs|php|xml|yml|yaml|sql|sh|bat|ini|log)$/i;
+const size=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+function renderFiles(){
+  $('nf').textContent=files.length?files.length+(files.length===1?' arquivo':' arquivos'):'';
+  $('files').innerHTML=files.map(f=>{
+    const th=f.kind==='image'?`<div class="th" style="background-image:url('${f.url}')"></div>`:`<div class="th">${esc((f.name.split('.').pop()||'ARQ').slice(0,4).toUpperCase())}</div>`;
+    const kind=f.kind==='image'?(f.shot?'print recortado':'imagem'):f.kind==='text'?'texto, vai junto no prompt':'arquivo';
+    return `<li>${th}<div class="meta"><b>${esc(f.name)}</b><span>${kind} · ${size(f.size)}</span></div><div class="acts">${f.kind==='image'?`<button class="mini" data-a="crop" data-i="${f.id}" type="button">Recortar</button><a class="mini" href="${f.url}" download="${esc(f.name)}">Baixar</a>`:''}<button class="mini" data-a="del" data-i="${f.id}" type="button" aria-label="Remover ${esc(f.name)}">Remover</button></div></li>`;
+  }).join('');
+  build();
+}
+$('files').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const i=files.findIndex(f=>f.id==b.dataset.i);if(i<0)return;const f=files[i];
+  if(b.dataset.a==='del'){URL.revokeObjectURL(f.url);files.splice(i,1);renderFiles()}
+  else loadImg(f.orig||f.url).then(img=>openCrop(img,c=>{c.toBlob(bl=>{if(!bl)return;URL.revokeObjectURL(f.url);f.blob=bl;f.url=URL.createObjectURL(bl);f.size=bl.size;renderFiles()},'image/png')}));
+});
+function loadImg(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src})}
+async function addFile(file){
+  const f={id:++fid,name:file.name||'arquivo',size:file.size,type:file.type};
+  if(/^image\//.test(file.type)){f.kind='image';f.url=URL.createObjectURL(file);f.orig=f.url}
+  else if(/^text\//.test(file.type)||TXT.test(f.name)||/json|javascript|xml/.test(file.type)){
+    f.kind='text';f.url=URL.createObjectURL(file);
+    try{const t=await file.text();f.text=t.length>15000?t.slice(0,15000):t;f.cut=t.length>15000}catch(e){f.text=''}
+  }else{f.kind='other';f.url=URL.createObjectURL(file)}
+  files.push(f);renderFiles();
+}
+$('addfile').onclick=()=>$('fpick').click();
+$('fpick').onchange=async e=>{for(const fl of e.target.files)await addFile(fl);e.target.value=''};
+$('ipick').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
+  const u=URL.createObjectURL(fl);loadImg(u).then(img=>openCrop(img,c=>saveShot(c),()=>URL.revokeObjectURL(u)))};
+function saveShot(c){c.toBlob(bl=>{if(!bl)return;shots++;const u=URL.createObjectURL(bl);files.push({id:++fid,name:'print-'+shots+'.png',size:bl.size,type:'image/png',kind:'image',shot:true,url:u,orig:u});renderFiles()},'image/png')}
+
+/* print da tela */
+$('shot').onclick=async()=>{
+  const md=navigator.mediaDevices;
+  if(!md||!md.getDisplayMedia){$('ipick').click();toast('Teu navegador não deixa printar a tela daqui. Escolhe um print que você já tirou que eu abro pra recortar.');return}
+  let st;
+  try{
+    st=await md.getDisplayMedia({video:true,audio:false});
+    const v=document.createElement('video');v.srcObject=st;v.muted=true;v.playsInline=true;await v.play();
+    await new Promise(r=>setTimeout(r,400));
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+    st.getTracks().forEach(t=>t.stop());
+    const img=await loadImg(c.toDataURL('image/png'));
+    openCrop(img,cc=>saveShot(cc));
+  }catch(e){
+    if(st)st.getTracks().forEach(t=>t.stop());
+    toast('Não deu pra printar a tela por aqui.','Escolher um print',()=>$('ipick').click());
+  }
+};
+
+/* recorte */
+const cv=$('cv'),cx=cv.getContext('2d');let CI=null,sel=null,drag=null,onOk=null,onCancel=null,sc=1;
+function openCrop(img,ok,cancel){
+  CI=img;onOk=ok;onCancel=cancel||null;sel=null;$('crop').hidden=false;
+  const mw=Math.min(920,window.innerWidth-60),mh=window.innerHeight*0.62;
+  sc=Math.min(mw/img.naturalWidth,mh/img.naturalHeight,1);
+  cv.width=Math.round(img.naturalWidth*sc);cv.height=Math.round(img.naturalHeight*sc);
+  drawCrop();$('cok').disabled=true;
+}
+function drawCrop(){
+  cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(CI,0,0,cv.width,cv.height);
+  if(!sel||sel.w<4||sel.h<4)return;
+  cx.fillStyle='rgba(0,0,0,.55)';cx.beginPath();cx.rect(0,0,cv.width,cv.height);cx.rect(sel.x,sel.y,sel.w,sel.h);cx.fill('evenodd');
+  cx.strokeStyle='#ff4d5e';cx.lineWidth=2;cx.setLineDash([6,4]);cx.strokeRect(sel.x+1,sel.y+1,sel.w-2,sel.h-2);cx.setLineDash([]);
+}
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(cv.width,(e.clientX-r.left)*cv.width/r.width)),y:Math.max(0,Math.min(cv.height,(e.clientY-r.top)*cv.height/r.height))}};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag=pt(e);sel={x:drag.x,y:drag.y,w:0,h:0};drawCrop()});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);sel={x:Math.min(p.x,drag.x),y:Math.min(p.y,drag.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};drawCrop()});
+cv.addEventListener('pointerup',()=>{drag=null;$('cok').disabled=!(sel&&sel.w>=4&&sel.h>=4)});
+function finish(full){
+  const s=full||!sel||sel.w<4?{x:0,y:0,w:cv.width,h:cv.height}:sel;
+  const x=Math.round(s.x/sc),y=Math.round(s.y/sc),w=Math.max(1,Math.round(s.w/sc)),h=Math.max(1,Math.round(s.h/sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(CI,x,y,w,h,0,0,w,h);
+  $('crop').hidden=true;const f=onOk;onOk=null;if(onCancel)onCancel();if(f)f(c);
+}
+$('cok').onclick=()=>finish(false);
+$('cfull').onclick=()=>finish(true);
+$('ccancel').onclick=()=>{$('crop').hidden=true;if(onCancel)onCancel();onOk=null};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('crop').hidden)$('ccancel').click()});
+
+/* montar o prompt */
+const fix=t=>t.trim()?Corretor.correct(t):'';
+/* deixa o texto mais claro pra IA, sem mudar o sentido */
+const RW=[
+  [/^(mano|mana|cara|véi|vei|tipo|então|enfim|bom|olha|oi|opa|ah|nossa|pô|po),\s*/i,''],
+  [/,\s*né(?=[.!?]|$)/gi,''],[/\s+né(?=[.!?]|$)/gi,''],
+  [/\s*\b(k{2,}|(rs){2,}|(ha){2,})\b/gi,''],
+  [/\btipo assim,?\s*/gi,''],
+  [/\btipo (o|a|os|as|um|uma) /gi,'como $1 '],
+  [/,\s*aí\s+/gi,' e depois '],
+  [/\bnão dá pra\b/gi,'não é possível'],[/\bdá pra\b/gi,'é possível'],[/\bdar pra\b/gi,'ser possível'],
+  [/\b(tem|têm) que ter\b/gi,'deve ter'],[/\bquero que (tenha|tem)\b/gi,'deve ter'],[/\b(tem|têm) que\b/gi,'deve'],[/\bprecisa ter\b/gi,'deve ter'],
+  [/\bvai ficar no GitHub\b/gi,'será publicado no GitHub'],[/\bvai rodar no\b/gi,'vai funcionar no'],
+  [/\bvai ser\b/gi,'será'],[/\bvai ter\b/gi,'terá'],[/\bvai ficar\b/gi,'ficará'],
+  [/\blugar pra (colocar|botar|por|escrever)\b/gi,'campo para informar'],
+  [/\b(botar|bota)\b/gi,'colocar'],
+  [/\bpros\b/gi,'para os'],[/\bpras\b/gi,'para as'],[/\bpro\b/gi,'para o'],[/\bpra\b/gi,'para'],
+  [/\btá\b/gi,'está'],[/\btô\b/gi,'estou'],[/\btava\b/gi,'estava'],[/\btavam\b/gi,'estavam'],
+  [/\bcoisa\b/gi,'função'],[/\bcoisas\b/gi,'funções'],
+  [/\s{2,}/g,' '],[/\s+([.,!?])/g,'$1'],[/,\s*\./g,'.']
+];
+const NOTW=new Set('de do da dos das em no na nos nas com para pra por pelo pela que e ou é tem ter todo toda todos todas sobre entre até ate sem'.split(' '));
+function lists(s){
+  const re=/\s+e\s+(?:os?|as?)\s/g;let m,cut=-1;while((m=re.exec(s)))cut=m.index;
+  if(cut<0)return s;
+  const head=s.slice(0,cut).replace(/(\p{L}+)\s+(os?|as?)\s(?=\p{L})/gu,(all,w,art)=>NOTW.has(w.toLowerCase())||/[aei]r$/i.test(w)?all:w+', '+art+' ');
+  return head+s.slice(cut);
+}
+function formal(t){
+  if(!t)return t;
+  return t.split('\n').map(l=>{
+    let s=l;for(const[a,b]of RW)s=s.replace(a,(...m)=>{const r=typeof b==='string'?b.replace(/\$(\d)/g,(_,n)=>m[+n]||''):b;const o=m[0];return o&&/^\p{Lu}/u.test(o)&&r?r[0].toUpperCase()+r.slice(1):r});
+    s=s.trim();return s?s[0].toUpperCase()+s.slice(1):s;
+  }).join('\n');
+}
+function bullets(t){
+  if(!t)return[];
+  return t.split(/(?<=[.!?])\s+|\n+/)
+    .flatMap(s=>s.split(/,?\s+e\s+(?=(?:\p{L}+[aei]r|tem|vai|quero|precisa|pode|dá)(?![\p{L}]))/u))
+    .flatMap(s=>s.split(/\s+(?=(?:vai ficar|vai rodar|quero que|e também)\s)/u))
+    .map(s=>s.trim().replace(/[.,]+$/,'')).filter(s=>s.length>1)
+    .map(s=>s[0].toUpperCase()+s.slice(1)+'.');
+}
+const has=(t,re)=>re.test(t);
+function build(){
+  const name=$('pn').value.trim(),d=formal(fix($('pd').value)),p=fix($('pp').value),i=fix($('pi').value);
+  if(!d&&!p&&!i&&!files.length){$('pout').className='pout empty';$('pout').textContent='Escreve nas três partes que o prompt aparece aqui.';$('pcount').textContent='';last='';return}
+  const all=(' '+[name,d,p,i].join(' ').toLowerCase()+' ').normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const T=[],V=[];
+  let tipo='um projeto';
+  if(has(all,/\b(jogo|game)\b/))tipo='um jogo que roda no navegador';
+  else if(has(all,/\b(programa|software|executavel|exe)\b/)&&!has(all,/\bsite\b/))tipo='um programa de computador';
+  else if(has(all,/\b(app|aplicativo)\b/))tipo='um aplicativo web (que abre no navegador do celular como se fosse app)';
+  else if(has(all,/\b(site|pagina|landing|portfolio)\b/))tipo='um site';
+  if(tipo!=='um programa de computador')T.push('Fazer em HTML, CSS e JavaScript puro, sem framework e sem etapa de build. Se ficar pequeno, tudo num único index.html; se crescer, separar em index.html, style.css e script.js.');
+  else T.push('Escolher a linguagem mais simples pra isso (de preferência Python), explicar como instalar o que for preciso e como abrir o programa.');
+  if(has(all,/github/))T.push('Vai ser publicado no GitHub Pages: só arquivos estáticos, caminhos relativos, sem servidor, sem banco de dados externo e sem nenhuma chave de API no código.');
+  if(has(all,/\b(celular|mobile|telefone|app|aplicativo)\b/))T.push('Mobile first: pensado primeiro pra tela de celular (a partir de 360px de largura), com áreas de toque de no mínimo 44px, e funcionando bem também no PC.');
+  else T.push('Responsivo: funcionar bem no celular e no PC.');
+  if(has(all,/\babas?\b/))T.push('Navegação por abas, lembrando qual aba estava aberta quando a página é recarregada.');
+  if(has(all,/\b(salva|salvar|guardar|guarda|nao perder|historico|cadastr|registr|lista)/))T.push('Salvar os dados no localStorage do navegador, pra nada se perder ao fechar ou recarregar. Tratar o caso de não haver dados salvos ainda.');
+  if(has(all,/\b(gasto|conta|salario|dinheiro|valor|preco|reais|r\$|financ|orcamento|sobra|total|soma|calcul)/))T.push('Valores em reais no formato brasileiro (R$ 1.234,56). Totais e saldos calculados automaticamente e atualizados na hora, sem precisar apertar botão.');
+  if(has(all,/\b(grafico|dashboard|estatistica|relatorio)/))T.push('Gráficos simples e legíveis, com rótulos e valores visíveis.');
+  if(has(all,/\b(busca|buscar|pesquis|filtr|procurar)/))T.push('Campo de busca ou filtro que atualiza a lista enquanto digita.');
+  if(has(all,/\b(copiar|copia)\b/))T.push('Botão de copiar usando navigator.clipboard, com aviso visual de "Copiado".');
+  if(has(all,/\b(foto|imagem|imagens|print|upload)/))T.push('Suporte a imagens: escolher arquivo, mostrar a pré-visualização e ajustar o tamanho.');
+  if(has(all,/\b(login|senha|conta de usuario)/))T.push('Login: sem servidor não existe login de verdade. Fazer só local (localStorage) e avisar isso no código.');
+  if(has(all,/\b(jogo|game)\b/))T.push('Loop do jogo com requestAnimationFrame, controle por toque e teclado, pontuação, recorde salvo e tela de fim de jogo com botão de jogar de novo.');
+  if(has(all,/\b(editar|apagar|excluir|remover|deletar)/))T.push('Permitir editar e apagar itens, pedindo confirmação dentro da própria página antes de apagar.');
+  if(has(all,/\b(data|datas|mes|semana|dia|vencimento|calendario)\b/))T.push('Datas no formato brasileiro (dd/mm/aaaa) e organização por mês quando fizer sentido.');
+  T.push('Todos os textos da interface em português do Brasil.');
+
+  if(has(all,/\b(escuro|dark|preto)\b/))V.push('Tema escuro: fundo escuro de verdade (não cinza lavado) e textos claros com bom contraste.');
+  else if(has(all,/\b(claro|branco|light)\b/))V.push('Tema claro: fundo claro e textos escuros com bom contraste.');
+  const CORES={azul:'azul',vermelho:'vermelho',verde:'verde',amarelo:'amarelo',roxo:'roxo',rosa:'rosa',laranja:'laranja',dourado:'dourado',cinza:'cinza',marrom:'marrom',vinho:'vinho',ciano:'ciano'};
+  const cs=Object.keys(CORES).filter(c=>new RegExp('\\b'+c).test(all));
+  if(cs.length)V.push('Cores principais: '+cs.join(', ')+'. Usar como identidade do visual: uma como cor de destaque (botões, itens ativos) e o resto em tons neutros.');
+  if(has(all,/\b(botoes grandes|botao grande|grandes)\b/))V.push('Botões grandes e fáceis de apertar com o dedo.');
+  if(has(all,/\b(simples|minimalista|limpo)\b/))V.push('Visual simples e limpo, sem excesso de elementos.');
+  if(has(all,/\b(moderno|bonito|agradavel|profissional)\b/))V.push('Visual moderno e caprichado, com cara de produto pronto.');
+  V.push('Espaçamentos generosos, cantos arredondados, títulos com hierarquia clara e uma fonte legível (pode usar Google Fonts).');
+  V.push('Animações curtas e suaves nas trocas de tela e nos botões, nada exagerado.');
+  V.push('Estados vazios com uma mensagem explicando o que fazer (por exemplo, quando ainda não tem nenhum item).');
+
+  const P=bullets(p).map(x=>lists(formal(x))),I=bullets(i).map(x=>lists(formal(x)));
+  const L=[];
+  L.push('# '+(name?'Projeto: '+name:'Novo projeto'));
+  L.push('');
+  L.push(`Quero que você construa ${tipo}. Leia este prompt inteiro antes de começar. Ele está dividido em três partes: descrição, projeto e interface. Siga todas.`);
+  L.push('');
+  L.push('## 1. Descrição');
+  L.push(d||'Não informada. Deduza pelo projeto e pela interface.');
+  L.push('');
+  L.push('## 2. Projeto');
+  L.push('### O que precisa ter');
+  L.push(...(P.length?P.map(x=>'- '+x):['- Não informado. Use a descrição como base e proponha as funções essenciais.']));
+  L.push('');
+  L.push('### Requisitos técnicos');
+  L.push(...T.map(x=>'- '+x));
+  L.push('');
+  L.push('## 3. Interface');
+  if(I.length){L.push('### O que eu pedi');L.push(...I.map(x=>'- '+x));L.push('')}
+  L.push('### Padrão visual');
+  L.push(...V.map(x=>'- '+x));
+  if(files.length){
+    L.push('');
+    L.push('## Arquivos de referência');
+    L.push('Estou mandando estes arquivos como base de como eu quero o resultado. Analise antes de começar:');
+    files.forEach(f=>{
+      if(f.kind==='image')L.push(`- ${f.name}: imagem${f.shot?' (print de tela recortado)':''}. Use como referência visual de layout, cores e estilo.`);
+      else if(f.kind==='text')L.push(`- ${f.name}: arquivo de exemplo, conteúdo abaixo.`);
+      else L.push(`- ${f.name}: arquivo de exemplo anexado.`);
+    });
+    files.filter(f=>f.kind==='text'&&f.text).forEach(f=>{
+      const ext=(f.name.split('.').pop()||'').toLowerCase();
+      L.push('');L.push(`### Conteúdo de ${f.name}${f.cut?' (cortado, o arquivo é maior)':''}`);
+      L.push('```'+ext);L.push(f.text.replace(/```/g,'ˋˋˋ'));L.push('```');
+    });
+  }
+  L.push('');
+  L.push('## Como executar');
+  L.push('- Antes de escrever código, faça um resumo curto do que entendeu e da estrutura de arquivos que vai criar.');
+  L.push('- Entregue o código completo e funcionando, sem partes faltando, sem "TODO" e sem trechos do tipo "resto do código aqui".');
+  L.push('- Se algo estiver ambíguo, escolha a opção mais simples e explique a escolha no final.');
+  L.push('- Comente o código nos pontos importantes, em português.');
+  L.push('- Teste mentalmente cada função pedida antes de entregar e corrija o que não funcionar.');
+  L.push('- No final, explique em passos simples como abrir e testar o projeto'+(has(all,/github/)?' e como publicar no GitHub Pages.':'.'));
+  L.push('');
+  L.push('## Checklist de pronto');
+  [...P,...I].forEach(x=>L.push('- [ ] '+x));
+  L.push('- [ ] Funciona no celular e no PC sem quebrar o layout.');
+  L.push('- [ ] Nenhum erro no console do navegador.');
+  const out=L.join('\n');last=out;
+  $('pout').className='pout';$('pout').textContent=out;
+  const w=out.split(/\s+/).length;$('pcount').textContent=w+' palavras';
+}
+let last='',tm2;
+F.forEach(k=>$(k).addEventListener('input',()=>{clearTimeout(tm2);tm2=setTimeout(()=>{saveD();build()},200)}));
+const pcp=$('pcp'),pcl=pcp.querySelector('span');
+pcp.onclick=async()=>{
+  if(!last)return;let ok=false;
+  try{await navigator.clipboard.writeText(last);ok=true}catch(e){
+    try{const ta=document.createElement('textarea');ta.value=last;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0;top:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,last.length);ok=document.execCommand('copy');ta.remove()}catch(e2){}
+  }
+  if(ok){pcp.classList.add('ok');pcl.textContent='Copiado!'}
+  else{const rg=document.createRange();rg.selectNodeContents($('pout'));const s=getSelection();s.removeAllRanges();s.addRange(rg);pcl.textContent='Texto selecionado, copia'}
+  setTimeout(()=>{pcp.classList.remove('ok');pcl.textContent='Copiar prompt'},1800);
+};
+$('pfix').onclick=()=>{
+  const before={};let n=0;
+  F.forEach(k=>{const v=$(k).value;before[k]=v;if(!v.trim())return;
+    let c=Corretor.correct(v);if(k==='pn')c=c.replace(/\.$/,'');
+    if(c!==v){$(k).value=c;n++}});
+  saveD();build();
+  if(n)toast('Texto corrigido.','Desfazer',()=>{F.forEach(k=>$(k).value=before[k]);saveD();build()});
+  else toast('Teu texto já tá certinho.');
+};
+let armed=false;
+$('pclr').onclick=()=>{
+  if(!armed){armed=true;$('pclr').textContent='Apagar tudo?';setTimeout(()=>{armed=false;$('pclr').textContent='Limpar tudo'},2500);return}
+  armed=false;$('pclr').textContent='Limpar tudo';
+  F.forEach(k=>$(k).value='');files.splice(0).forEach(f=>URL.revokeObjectURL(f.url));saveD();renderFiles();
+};
+show(SUBS[start]?start:'texto');
+renderFiles();
+}
+</script>
+</body>
+</html>
