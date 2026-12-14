@@ -374,15 +374,15 @@ function suggest(w,nameOnly){
   if(nameOnly)return s&&s!==w?s:null;
   if(CACHE.has(w))return CACHE.get(w);
   let bw=null,bs=1e9;
-  const tryc=(x,cost,max)=>{if(cost>max)return;const r=V.get(x);if(r==null)return;const sc=cost+0.3*Math.log10(r+20);if(sc<bs){bs=sc;bw=x}};
+  const tryc=(x,cost,max)=>{if(cost>max)return;const r=V.get(x);if(r==null||(cost>0.3&&r>60000))return;const sc=cost+0.3*Math.log10(r+20);if(sc<bs){bs=sc;bw=x}};
   if(s&&s!==w)tryc(s,0.1,9);
   const k=KEY.get(key(w));if(k&&k!==w)tryc(k,0.4,9);
   const m=multi(w);for(const[x,c]of m)tryc(x,c,9);
-  const g=gen1(w);for(const[x,c]of g)tryc(x,c,1.2);
+  const g=gen1(w);for(const[x,c]of g)tryc(x,c,w.length>=5?0.8:0.6);
   if(!bw&&w.length>=5){
-    for(const[x,c]of [...g,...m]){if(c>1.0)continue;
-      for(const[y,c2]of gen1(x))tryc(y,c+c2,1.8);
-      for(const[y,c2]of multi(x))tryc(y,c+c2,1.8);}
+    for(const[x,c]of [...g,...m]){if(c>0.6)continue;
+      for(const[y,c2]of gen1(x))tryc(y,c+c2,1.0);
+      for(const[y,c2]of multi(x))tryc(y,c+c2,1.0);}
   }
   CACHE.set(w,bw);return bw;
 }
@@ -423,7 +423,6 @@ function fixWord(lw,prev,next,ctx){
     return 'porque';
   }
   if(lw==='as'&&next==='vezes')return 'às';
-  if(lw==='mim'&&/^\p{L}+[aei]r$/u.test(next)&&next.length>3)return 'eu';
   if(D[lw]!=null)return D[lw];
   if(V){
     if(ctx.name){const g=suggest(lw,true);return g||lw}
