@@ -247,6 +247,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;color:var(--ink)}
 .chip:hover{border-color:var(--ac);color:var(--ac)}
+#aout{font:15.5px/1.7 Nunito,system-ui,sans-serif}
 .aiwrap[hidden]{display:none}
 .aprev{margin-top:10px;border-left:4px solid var(--ac);background:var(--bg);border-radius:6px 12px 12px 6px;padding:10px 12px}
 .aprev[hidden]{display:none}
@@ -257,7 +258,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .src{font-size:13px;color:var(--mute);margin-left:auto}
 </style>
 <main class="wrap">
- <p class="pintro">Fala do teu jeito o que você quer. O site corrige, entende o tipo de projeto e monta o prompt mais completo possível: papel da IA, funções, dados, telas, regras técnicas, casos de erro e checklist final.</p>
+ <p class="pintro">Fala do teu jeito o que você quer. O site corrige, mantém o que você escreveu e aprimora num texto corrido bem mais completo e detalhado, com funções, dados, visual, parte técnica e cuidados com erros.</p>
  <div class="adv">
   <div class="grid" style="grid-template-columns:minmax(0,1fr)">
    <section class="card">
@@ -894,48 +895,48 @@ const has=(t,re)=>re.test(t);
 const DOM=[
  {re:/\b(gasto|conta|contas|financ|dinheiro|orcamento|salario|despesa|receita mensal|economi)/,nome:'controle financeiro',
   dados:['Lançamento: descrição, valor, tipo (entrada ou saída), categoria, data, se é fixo ou parcelado (e em quantas parcelas)'],
-  ess:['Cadastrar, editar e apagar lançamentos','Resumo do mês com total de entradas, total de saídas e saldo','Navegar entre os meses','Separar por categoria (mercado, contas fixas, lazer, transporte e outras)'],
-  ext:['Gráfico de gastos por categoria','Aviso quando o saldo ficar negativo','Contas parceladas aparecendo automaticamente nos meses seguintes']},
+  ess:['cadastro, edição e exclusão de lançamentos','um resumo do mês com total de entradas, total de saídas e saldo','navegação entre os meses','separação por categoria (mercado, contas fixas, lazer, transporte e outras)'],
+  ext:['um gráfico de gastos por categoria','um aviso quando o saldo ficar negativo','contas parceladas aparecendo sozinhas nos meses seguintes']},
  {re:/\b(treino|academia|exercicio|musculac|serie|series|carga)/,nome:'controle de treinos',
   dados:['Exercício: nome, grupo muscular','Registro: data, exercício, séries, repetições, peso (kg), observação'],
-  ess:['Cadastrar exercícios','Registrar o treino do dia com séries, repetições e peso','Histórico por data','Ver a evolução de carga de cada exercício'],
-  ext:['Gráfico de evolução do peso por exercício','Marcar recorde pessoal (maior carga)','Montar fichas de treino (A, B, C) e repetir com um toque']},
+  ess:['cadastro de exercícios','registro do treino do dia com séries, repetições e peso','histórico por data','a evolução de carga de cada exercício'],
+  ext:['um gráfico de evolução do peso por exercício','destaque do recorde pessoal (maior carga)','fichas de treino (A, B, C) que dá pra repetir com um clique']},
  {re:/\b(tarefa|afazer|to do|todo|checklist|lembrete|pendencia)/,nome:'lista de tarefas',
   dados:['Tarefa: título, descrição, prazo, prioridade (baixa, média, alta), concluída (sim ou não), data de criação'],
-  ess:['Criar, editar, concluir e apagar tarefas','Filtrar por pendentes e concluídas','Ordenar por prazo e prioridade'],
-  ext:['Destaque para tarefas atrasadas','Contador de tarefas do dia','Arrastar pra reordenar']},
+  ess:['criação, edição, conclusão e exclusão de tarefas','filtro de pendentes e concluídas','ordenação por prazo e prioridade'],
+  ext:['destaque para tarefas atrasadas','um contador de tarefas do dia','arrastar pra reordenar']},
  {re:/\b(receita|culinaria|cozinha|comida|ingrediente)/,nome:'livro de receitas',
   dados:['Receita: nome, categoria, tempo de preparo, porções, ingredientes (lista), modo de preparo (passos), foto opcional'],
-  ess:['Cadastrar, editar e apagar receitas','Buscar por nome ou ingrediente','Filtrar por categoria'],
-  ext:['Ajustar porções recalculando os ingredientes','Modo cozinhar com passo a passo em tela cheia','Favoritas']},
+  ess:['cadastro, edição e exclusão de receitas','busca por nome ou ingrediente','filtro por categoria'],
+  ext:['ajuste de porções recalculando os ingredientes','um modo cozinhar com passo a passo em tela cheia','receitas favoritas']},
  {re:/\b(loja|produto|venda|estoque|carrinho|pedido|cardapio|delivery)/,nome:'loja ou vendas',
   dados:['Produto: nome, preço, categoria, estoque, foto opcional','Pedido: itens, quantidades, total, data, status'],
-  ess:['Lista de produtos com busca e filtro por categoria','Carrinho com soma automática do total','Controle de estoque'],
-  ext:['Resumo de vendas do dia e do mês','Gerar a mensagem do pedido pronta pra mandar no WhatsApp','Aviso de estoque baixo']},
+  ess:['lista de produtos com busca e filtro por categoria','carrinho com soma automática do total','controle de estoque'],
+  ext:['resumo de vendas do dia e do mês','a mensagem do pedido pronta pra mandar no WhatsApp','aviso de estoque baixo']},
  {re:/\b(estudo|estudar|curso|aula|quiz|prova|flashcard|materia)/,nome:'estudos',
   dados:['Matéria ou módulo: nome','Item de estudo: pergunta ou tópico, resposta ou conteúdo, acertos, erros, última revisão'],
-  ess:['Organizar o conteúdo por matéria','Modo de prática com perguntas','Mostrar o progresso (acertos e erros)'],
-  ext:['Revisão espaçada priorizando o que errou mais','Sequência de dias estudando','Modo flashcard']},
+  ess:['organização do conteúdo por matéria','um modo de prática com perguntas','o progresso de acertos e erros'],
+  ext:['revisão espaçada priorizando o que errou mais','a sequência de dias estudando','um modo flashcard']},
  {re:/\b(agenda|evento|compromisso|horario|calendario|reserva|agendamento)/,nome:'agenda',
   dados:['Evento: título, data, hora de início, hora de fim, local, observação, cor'],
-  ess:['Criar, editar e apagar eventos','Ver por dia, semana e mês','Destacar o dia de hoje'],
-  ext:['Eventos que se repetem','Lista dos próximos compromissos','Busca por título']},
+  ess:['criação, edição e exclusão de eventos','visualização por dia, semana e mês','destaque do dia de hoje'],
+  ext:['eventos que se repetem','a lista dos próximos compromissos','busca por título']},
  {re:/\b(cs|cs2|counter|dota|valorant|lol|esports|campeonato|time|times|ranking|partida|jogadores)\b/,nome:'esports',
   dados:['Time: nome, sigla, país, logo opcional, pontos no ranking','Jogador: nick, time, função, estatísticas','Partida: time A, time B, placar, data, campeonato, mapas'],
-  ess:['Ranking de times ordenado por pontos','Lista de partidas com resultado e próximas partidas','Página de cada time com elenco'],
-  ext:['Filtro por campeonato','Destaque de partidas ao vivo ou do dia','Comparar dois times']},
+  ess:['ranking de times ordenado por pontos','lista de partidas com resultados e próximos jogos','uma página de cada time com o elenco'],
+  ext:['filtro por campeonato','destaque das partidas ao vivo ou do dia','comparação entre dois times']},
  {re:/\b(nota|notas|anotac|diario|bloco)/,nome:'anotações',
   dados:['Nota: título, texto, etiquetas, data de criação, data de edição, fixada'],
-  ess:['Criar, editar e apagar notas','Busca no título e no texto','Fixar notas importantes'],
-  ext:['Etiquetas coloridas','Salvar automaticamente enquanto digita','Exportar como texto']},
+  ess:['criação, edição e exclusão de notas','busca no título e no texto','notas fixadas no topo'],
+  ext:['etiquetas coloridas','salvamento automático enquanto digita','exportação como texto']},
  {re:/\b(portfolio|curriculo|site pessoal|landing|empresa|negocio)/,nome:'site de apresentação',
   dados:['Conteúdo fixo: seções, textos, imagens, contatos'],
-  ess:['Topo com nome e chamada principal','Seções de serviços ou projetos','Área de contato com WhatsApp e redes sociais'],
-  ext:['Animações suaves ao rolar','Depoimentos (só se forem reais)','Botão flutuante de WhatsApp']}
+  ess:['um topo com nome e chamada principal','seções de serviços ou projetos','uma área de contato com WhatsApp e redes sociais'],
+  ext:['animações suaves ao rolar','depoimentos (só se forem reais)','um botão flutuante de WhatsApp']}
 ];
 const JOGO={dados:['Estado do jogo: tela atual (menu, jogando, pausa, fim), pontuação, vidas, fase, recorde'],
-  ess:['Menu inicial com botão de jogar','Controles por toque e teclado','Pontuação na tela e tela de fim de jogo com jogar de novo'],
-  ext:['Dificuldade que aumenta aos poucos','Recorde salvo','Efeitos sonoros com botão de mudo']};
+  ess:['menu inicial com botão de jogar','controles por teclado','pontuação na tela e tela de fim de jogo com jogar de novo'],
+  ext:['dificuldade que aumenta aos poucos','recorde salvo','efeitos sonoros com botão de mudo']};
 
 function analisa(raw){
   const t=fix(raw),n=N(t);
@@ -1034,90 +1035,64 @@ function build(){
   else{vis.push('Animações curtas e suaves, desligadas pra quem usa a opção de reduzir movimento.');vis.push('Acessível: foco visível, botões com nome, contraste adequado.')}
   const borda=['Campos obrigatórios vazios: não salvar e mostrar o aviso no próprio campo.','Números negativos, letras em campo de número e valores gigantes.','Textos muito longos sem quebrar o layout.','Primeiro uso, sem nenhum dado salvo.','Dados salvos corrompidos ou de uma versão antiga: não travar, recuperar o que der.'];
   if(py)borda.push('Programa aberto de outra pasta ou pelo .exe: os caminhos continuam funcionando.','Nome de pasta com acento ou espaço.','Fechar o programa no meio de um salvamento.');
+  /* texto corrido: mantém o que a pessoa escreveu e completa */
+  const junta=arr=>{arr=arr.filter(Boolean);return arr.length<2?(arr[0]||''):arr.slice(0,-1).join(', ')+' e '+arr[arr.length-1]};
+  const frase=x=>{x=x.trim();if(!x)return '';x=x[0].toUpperCase()+x.slice(1);return /[.!?]$/.test(x)?x:x+'.'};
+  const coisa=a.plat==='pyjogo'||a.plat==='jogo'?'jogo':py?'programa':a.plat==='app'?'app':'site';
   const L=[];
-  L.push('# Papel');
-  L.push(`Você é um desenvolvedor ${py?'Python ':''}sênior e designer de interface. Vai construir ${P.tipo}${d&&d.nome!=='jogo'?' de '+d.nome:''} completo e funcionando, com qualidade de produto pronto. Leia tudo antes de começar.`);
-  L.push('');
-  L.push('# Pedido original');
-  L.push('> '+a.t.replace(/\n/g,'\n> '));
-  L.push('');
-  L.push('# Objetivo');
-  L.push((objetivo||`Criar ${P.tipo}${d?' de '+d.nome:''} seguindo o pedido acima.`)+' O resultado precisa ser simples de usar, bonito e confiável.');
-  if(contexto.length){L.push('');L.push('# Contexto de uso');contexto.forEach(x=>L.push('- '+x))}
-  L.push('');
-  L.push('# Funcionalidades obrigatórias');
-  pedidos.forEach(x=>L.push('- '+x));
-  if(!pedidos.length&&!d)L.push('- Defina as funções essenciais pra cumprir o objetivo e liste elas no plano antes de codar.');
-  if(d)d.ess.forEach(x=>L.push('- '+x+'.'));
-  if(d){L.push('');L.push('# Extras recomendados');L.push('Implemente se não deixar o projeto confuso:');d.ext.forEach(x=>L.push('- '+x+'.'))}
-  if(d){L.push('');L.push('# Dados');d.dados.forEach(x=>L.push('- '+x+'.'));L.push('- Cada item com um id único e data de criação.')}
-  L.push('');
-  L.push('# Interface e experiência');
-  if(visPed.length){L.push('Pedido de visual: '+visPed.join(' '))}
-  vis.forEach(x=>L.push('- '+x));
-  if(has(n,/\babas?\b/))L.push('- Navegação por abas, lembrando a aba aberta ao recarregar.');
-  else if(a.plat==='app')L.push('- Menu de navegação fixo embaixo, igual app, com no máximo 5 itens.');
-  else if(a.plat==='pygui')L.push('- Menu na barra lateral à esquerda, com uma tela pra cada parte do programa.');
-  L.push('');
-  L.push('# Requisitos técnicos');
-  tec.forEach(x=>L.push('- '+x));
-  L.push('');
-  L.push('# Casos de borda');
-  borda.forEach(x=>L.push('- '+x));
-  L.push('');
-  L.push('# Entregáveis');
-  P.arq.forEach(x=>L.push('- '+x));
-  L.push('');
-  if(code&&py){
-    L.push('# Como trabalhar');
-    L.push('1. Antes de codar, escreva um plano curto: telas, estrutura de arquivos, como os dados ficam salvos e quais bibliotecas vai usar.');
-    L.push('2. Crie o ambiente virtual (python -m venv venv), o requirements.txt e instale as dependências.');
-    L.push('3. Crie os arquivos completos. Nada de TODO, pass vazio, trecho faltando ou "resto do código aqui".');
-    L.push('4. Rode o programa, teste cada funcionalidade obrigatória e corrija qualquer erro ou traceback que aparecer no terminal.');
-    L.push('5. Revise o código procurando erros de lógica e partes repetidas, e simplifique.');
-    L.push('6. No final, mostre um resumo do que foi feito, como abrir (Abrir.bat ou python main.py) e como gerar o .exe.');
-  }else if(code){
-    L.push('# Como trabalhar');
-    L.push('1. Antes de codar, escreva um plano curto: telas, estrutura de arquivos e como os dados ficam salvos.');
-    L.push('2. Crie os arquivos completos. Nada de TODO, trecho faltando ou "resto do código aqui".');
-    L.push('3. Revise o código procurando erros de lógica e de layout no celular, e corrija.');
-    L.push('4. Rode e teste cada funcionalidade obrigatória. Corrija qualquer erro no console.');
-    L.push('5. No final, mostre um resumo do que foi feito e o passo a passo pra abrir'+(has(n,/github/)?' e publicar no GitHub Pages.':'.'));
-  }else{
-    L.push('# Formato da resposta');
-    L.push('- Comece com um resumo curto do que vai construir.');
-    L.push('- Entregue o código completo de cada arquivo num bloco separado, com o nome do arquivo em cima.');
-    L.push('- Termine com o passo a passo pra abrir e testar.');
+  /* 1. o pedido dele, aprimorado */
+  let abre=objetivo?objetivo.replace(/\.$/,''):`Criar ${P.tipo}`;
+  abre=abre.replace(/^Criar\s+/i,'Crie ');
+  if(py&&!/python/i.test(abre))abre+=a.plat==='pyweb'?', feito em Python':' em Python';
+  let p1=frase(abre);
+  let nv=0;
+  pedidos.forEach(x=>{
+    let t=x.replace(/\.$/,'');
+    if(/^\p{L}+(ar|er|ir)\b/u.test(t)&&!/^(deve|pode|precisa)\b/i.test(t)){t=(nv++?'também quero ':'quero ')+t[0].toLowerCase()+t.slice(1)}
+    p1+=' '+frase(t);
+  });
+  contexto.forEach(x=>p1+=' '+frase(x));
+  L.push(p1);
+  /* 2. funções pra ficar completo */
+  if(d){
+    L.push(`Para ficar completo, o ${coisa} também precisa ter ${junta(d.ess)}. Se não deixar tudo confuso, inclua ainda ${junta(d.ext)}.`);
+    const dd=d.dados.map(x=>{const i=x.indexOf(':');if(i<0)return frase(x);const ent=x.slice(0,i).trim(),f=x.slice(i+1).split(',').map(y=>y.trim());return `Cada ${ent[0].toLowerCase()+ent.slice(1)} guarda ${junta(f)}.`});
+    L.push('Organize os dados assim. '+dd.join(' ')+' Todo item precisa de um id único e da data em que foi criado.');
+  }else if(!pedidos.length){
+    L.push('Defina as funções essenciais pra cumprir esse objetivo e me explique quais escolheu antes de começar.');
   }
-  L.push('');
-  L.push('# Regras');
-  L.push('- Não invente funções que contradizem o pedido. Se algo estiver ambíguo, escolha a opção mais simples e explique no final.');
-  L.push('- Todos os textos da interface em português do Brasil.');
-  if(py)L.push('- Usar só bibliotecas confiáveis e conhecidas, e só quando a biblioteca padrão do Python não resolver.');
-  else if(a.plat!=='pc')L.push('- Nada de bibliotecas pesadas sem necessidade.');
-  if(max){
-    L.push('');
-    L.push('# Plano de testes');
-    if(py){L.push('- Abrir pelo terminal e pelo Abrir.bat, e testar com a janela pequena e maximizada.');L.push('- Criar, editar e apagar itens, fechar o programa, abrir de novo e ver se tudo continua salvo.')}
-    else{L.push('- Testar no celular (360px) e no PC (1280px).');L.push('- Criar, editar e apagar itens e recarregar a página pra ver se tudo continua salvo.')}
-    L.push('- Testar cada caso de borda da lista acima.');
-    L.push('');
-    L.push('# Melhorias futuras (não fazer agora, só listar no final)');
-    L.push('- Sugira 3 melhorias que fariam sentido numa próxima versão.');
-  }
-  L.push('');
-  L.push('# Checklist de pronto');
-  pedidos.forEach(x=>L.push('- [ ] '+x));
-  if(py){
-    L.push('- [ ] Abre sem erro com python main.py e com o Abrir.bat.');
-    L.push('- [ ] Dados continuam lá depois de fechar e abrir de novo.');
-    L.push('- [ ] Nenhum traceback no terminal usando todas as funções.');
-    L.push('- [ ] README explica instalar, abrir e gerar o .exe.');
-  }else{
-  L.push('- [ ] Funciona no celular e no PC sem quebrar o layout.');
-  L.push('- [ ] Dados continuam lá depois de fechar e abrir de novo.');
-  L.push('- [ ] Nenhum erro no console.');}
-  last=L.join('\n');
+  /* 3. visual */
+  const V=[];
+  if(visPed.length)V.push('No visual, quero '+junta(visPed.map(x=>x.replace(/\.$/,'').replace(/^(com|quero|com o|com a)\s+/i,'').replace(/^\p{Lu}/u,c=>c.toLowerCase())))+'.');
+  const tema=has(n,/\b(escuro|dark|preto)\b/)?'tema escuro de verdade':has(n,/\b(claro|branco|light)\b/)?'tema claro':'tema claro e escuro, seguindo o sistema';
+  if(cores.length)V.push(`Use ${tema}, com ${junta(cores)} como ${cores.length>1?'cores principais':'cor principal'}: uma cor de destaque pros botões e itens ativos, e o resto em tons neutros, sempre com bom contraste nos textos.`);
+  else V.push(`Use ${tema}, com uma cor de destaque pros botões e itens ativos e bom contraste nos textos.`);
+  if(a.plat==='pygui')V.push('Quero cara de programa profissional: menu na barra lateral à esquerda com uma tela pra cada parte, cartões com cantos arredondados, espaçamento generoso, fonte Segoe UI e ícones simples feitos com texto, sem depender de imagens externas. Listas e tabelas com rolagem e ordenação ao clicar no título da coluna, e atalhos como Enter pra salvar, Esc pra cancelar e Ctrl+F pra buscar.');
+  else if(a.plat==='pyjogo'||a.plat==='jogo')V.push('Mesmo com formas simples, quero o visual caprichado: cores fortes, sombras, efeitos de partícula leves, textos grandes e animações fluidas.');
+  else V.push('Quero cara de produto pronto: espaçamento generoso, cantos arredondados, títulos bem hierarquizados e uma fonte legível'+(a.plat==='app'?', com menu fixo embaixo igual app':'')+(has(n,/\babas?\b/)?', dividido em abas que lembram qual estava aberta':'')+'.');
+  V.push('Pense em todos os estados da tela: vazio com uma mensagem explicando o que fazer, carregando, erro e sucesso. Toda ação precisa de um retorno visual, como um aviso curto de salvo ou apagado, e apagar algo sempre pede confirmação antes.');
+  L.push(V.join(' '));
+  /* 4. parte técnica */
+  let T;
+  if(a.plat==='pygui')T='Na parte técnica, use Python 3.11 ou mais novo com CustomTkinter na interface e salve os dados em JSON numa pasta dados/, criada sozinha na primeira vez. Use pathlib com caminhos relativos à pasta do programa, nunca caminho fixo tipo C:\\Users, e leia e salve tudo em UTF-8 pra não quebrar acento. Salve primeiro num arquivo temporário e depois troque, pra não corromper se o programa fechar no meio. Separe a interface da lógica: os botões só chamam funções do dados.py. Trate os erros com try/except, mostrando uma mensagem amigável na tela e gravando os detalhes num erros.log. Use type hints, docstrings curtas em português e siga o PEP 8. A janela deve abrir em 1100x700, centralizada, redimensionável e com tamanho mínimo pra não quebrar o layout.';
+  else if(a.plat==='pyweb')T='Na parte técnica, use Python 3.11 ou mais novo com Flask, páginas em templates Jinja2, CSS próprio e só um pouco de JavaScript onde precisar. Salve os dados num banco SQLite criado sozinho na primeira vez. Use pathlib com caminhos relativos à pasta do projeto e UTF-8 em tudo. Trate os erros mostrando uma página amigável e gravando os detalhes num erros.log. Use type hints, docstrings curtas em português e siga o PEP 8.';
+  else if(a.plat==='pyjogo')T='Na parte técnica, use Python 3.11 ou mais novo com Pygame, um loop principal a 60 FPS e cenas separadas pra menu, jogo, pausa e fim de jogo. Salve o recorde em JSON usando pathlib com caminhos relativos à pasta do jogo. Deixe tamanhos, cores e velocidades num config.py pra ser fácil de ajustar. Use type hints, docstrings curtas em português e siga o PEP 8.';
+  else T='Na parte técnica, use '+P.stack+'. '+(a.plat==='app'||has(n,/\b(celular|mobile)\b/)?'Desenhe primeiro pra celular, a partir de 360px de largura, com áreas de toque de pelo menos 44px, e depois adapte pro PC. ':'Deixe responsivo, funcionando bem do celular até telas grandes. ')+'Salve os dados no localStorage com uma chave versionada, lendo com try/catch e com valores padrão quando estiver vazio. Organize o código em funções pequenas com nomes claros em português e comente os pontos importantes.';
+  if(has(n,/github/))T+=py?' Como vai pro GitHub, inclua um .gitignore pra venv, __pycache__, dados/ e dist/, e não coloque nenhuma senha ou chave no código.':' Como vai ser publicado no GitHub Pages, use só arquivos estáticos e caminhos relativos, sem servidor e sem nenhuma chave de API no código.';
+  if(has(n,/\b(valor|reais|r\$|dinheiro|preco|gasto|salario|conta)/))T+=' Mostre os valores em reais no formato brasileiro (R$ 1.234,56).';
+  if(has(n,/\b(data|dia|mes|semana|ano|prazo|calendario|agenda)\b/))T+=' Use datas no formato dd/mm/aaaa, com a data local pra não dar erro de fuso.';
+  L.push(T);
+  /* 5. cuidados */
+  L.push('Cuide dos casos que costumam dar erro: campos obrigatórios vazios (não salve e avise no próprio campo), números negativos, letras em campo de número, valores gigantes, textos muito longos, o primeiro uso sem nenhum dado salvo e dados antigos ou corrompidos, que nunca podem travar '+(py?'o programa':'a página')+'.'+(py?' O programa também precisa funcionar se for aberto de outra pasta, pelo .exe ou numa pasta com acento ou espaço no nome.':''));
+  /* 6. entrega e jeito de trabalhar */
+  let pe='Organize o projeto assim: '+junta(P.arq)+'. ';
+  if(code&&py)pe+='Antes de começar, me mostre um plano curto com as telas, os arquivos e como os dados vão ser salvos. Depois crie o ambiente virtual (python -m venv venv), instale as dependências e escreva todos os arquivos completos, sem TODO, sem pass vazio e sem partes faltando. Rode o programa, teste cada função e corrija qualquer erro ou traceback que aparecer no terminal. No final, me explique como abrir pelo Abrir.bat e como gerar o .exe com o PyInstaller (pyinstaller --noconsole --onefile main.py).';
+  else if(code)pe+='Antes de começar, me mostre um plano curto com as telas, os arquivos e como os dados vão ser salvos. Depois escreva todos os arquivos completos, sem TODO e sem partes faltando, rode, teste cada função e corrija qualquer erro no console. No final, me explique como abrir'+(has(n,/github/)?' e como publicar no GitHub Pages.':'.');
+  else pe+='Comece com um resumo curto do que vai construir, depois mande o código completo de cada arquivo num bloco separado com o nome do arquivo em cima, e termine com o passo a passo pra abrir e testar.';
+  L.push(pe);
+  L.push('Todos os textos da interface devem estar em português do Brasil. Não invente nada que mude a ideia do que eu pedi. Se alguma coisa estiver ambígua, escolha a opção mais simples e me explique no final.');
+  if(max)L.push((py?'Teste abrindo pelo terminal e pelo Abrir.bat, com a janela pequena e maximizada, criando, editando e apagando itens, fechando e abrindo de novo pra ver se tudo continua salvo.':'Teste no celular e no PC, criando, editando e apagando itens e recarregando a página pra ver se tudo continua salvo.')+' No final, sugira 3 melhorias pra uma próxima versão, sem fazer elas agora.');
+  last=L.join('\n\n');
   if(!aiOn){$('aout').className='pout';$('aout').textContent=last;$('acount').textContent=last.split(/\s+/).length+' palavras'}
   renderChecks(a);
 }
@@ -1169,10 +1144,11 @@ $('aai').onclick=async()=>{
   const ctl=new AbortController();
   const ins=`Você é especialista em escrever prompts para IAs que programam (como o Claude Code). Abaixo está o pedido de uma pessoa e um rascunho de prompt montado automaticamente. Reescreva e aprimore o rascunho para virar o melhor prompt possível:
 - Mantenha fielmente a intenção e todos os pedidos da pessoa. Não invente funções que mudem a ideia, mas complete o que faltar com escolhas sensatas e diga quais suposições fez.
-- Deixe técnico, específico e sem ambiguidade: papel, objetivo, funcionalidades, dados, telas e fluxo, interface, requisitos técnicos, casos de borda, entregáveis, como trabalhar e checklist de pronto.
+- Mantenha o texto da pessoa como base e aprimore deixando mais completo e detalhado, técnico, específico e sem ambiguidade.
+- Escreva em texto corrido, em parágrafos, como a própria pessoa pedindo. NÃO divida em checklist, NÃO use listas de tópicos nem títulos de seção.
 - Linguagem: ${st.plat==='python'?'o projeto é SEMPRE em Python (a pessoa sempre usa Python), escolha as bibliotecas certas pra isso':'a plataforma escolhida no rascunho'}.
 - Destino do prompt: ${st.dest==='code'?'Claude Code (a IA cria os arquivos e testa)':'um chat de IA (a IA responde com o código)'}.
-- Escreva em português do Brasil, em Markdown, com títulos e listas.
+- Escreva em português do Brasil.
 - NUNCA use travessão nem meia-risca (— ou –).
 - Responda SOMENTE com o prompt final, sem comentários antes ou depois.
 
