@@ -135,6 +135,8 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 @media(min-width:980px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .part h2 .num{width:28px;height:28px;border-radius:9px;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
 .part textarea{min-height:140px}
+.clr1{margin-left:auto;background:none;border:1px solid var(--line);border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;font-size:14px;color:var(--mute)}
+.clr1:hover{color:var(--ac);border-color:var(--ac)}
 .part .hint{margin-top:6px}
 .att{margin-top:14px}
 .att .row{margin-top:0}
@@ -157,17 +159,17 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
  <input class="pname" id="pn" placeholder="Nome do projeto (opcional)" aria-label="Nome do projeto" autocomplete="off">
  <div class="parts">
   <section class="card part">
-   <h2><span class="num">1</span>Descrição</h2>
+   <h2><span class="num">1</span>Descrição<button class="clr1" type="button" data-f="pd" aria-label="Limpar Descrição">Limpar</button></h2>
    <textarea id="pd" aria-label="Descrição" placeholder="O que é e pra que serve"></textarea>
    <p class="hint">O que é a ideia, pra quem é e pra que serve.</p>
   </section>
   <section class="card part">
-   <h2><span class="num">2</span>Projeto</h2>
+   <h2><span class="num">2</span>Projeto<button class="clr1" type="button" data-f="pp" aria-label="Limpar Projeto">Limpar</button></h2>
    <textarea id="pp" aria-label="Projeto" placeholder="O que precisa ter e fazer"></textarea>
    <p class="hint">Funções, regras, o que salva, onde vai rodar.</p>
   </section>
   <section class="card part">
-   <h2><span class="num">3</span>Interface</h2>
+   <h2><span class="num">3</span>Interface<button class="clr1" type="button" data-f="pi" aria-label="Limpar Interface">Limpar</button></h2>
    <textarea id="pi" aria-label="Interface" placeholder="Como quer que fique o visual"></textarea>
    <p class="hint">Cores, telas, abas, botões, celular ou PC.</p>
   </section>
@@ -773,6 +775,11 @@ $('pfix').onclick=()=>{
   if(n)toast('Texto corrigido.','Desfazer',()=>{F.forEach(k=>$(k).value=before[k]);saveD();build()});
   else toast('Teu texto já tá certinho.');
 };
+document.querySelectorAll('.clr1').forEach(b=>b.onclick=()=>{
+  const el=$(b.dataset.f),v=el.value;if(!v)return;
+  el.value='';saveD();build();el.focus();
+  toast('Quadro limpo.','Desfazer',()=>{el.value=v;saveD();build()});
+});
 let armed=false;
 $('pclr').onclick=()=>{
   if(!armed){armed=true;$('pclr').textContent='Apagar tudo?';setTimeout(()=>{armed=false;$('pclr').textContent='Limpar tudo'},2500);return}
