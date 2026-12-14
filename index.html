@@ -1054,9 +1054,9 @@ function build(){
   const frase=x=>{x=x.trim();if(!x)return '';x=x[0].toUpperCase()+x.slice(1);return /[.!?]$/.test(x)?x:x+'.'};
   const coisa=a.plat==='pyjogo'||a.plat==='jogo'?'jogo':py?'programa':a.plat==='app'?'app':'site';
   const L=[];
+  const orig=a.t.split(/\n+/).map(x=>x.trim()).filter(Boolean).map(l=>l.split(/(?<=[.!?])\s+/).map(x=>lists(x)).join(' ')).join('\n');
   $('amode').textContent=a.criar?'Entendi: criar do zero':'Entendi: mudar um programa que já existe';
   if(!a.criar){
-    const orig=imper(formal(a.t)).split(/(?<=[.!?])\s+|\n+/).map(x=>lists(x.trim())).filter(Boolean).map(frase).join(' ');
     L.push(orig);
     L.push('Isso é uma alteração '+(py?'num programa em Python':'num projeto')+' que já existe. Antes de mexer, leia o código atual e entenda como ele está organizado. Mude só o que eu pedi, sem reescrever o que já funciona e sem trocar nomes, telas ou a estrutura dos arquivos sem necessidade. Mantenha o mesmo estilo de código e o mesmo visual que já estão lá: se for mexer na aparência, use as mesmas cores, fontes e espaçamentos do resto do programa.');
     L.push(py?'Se precisar de alguma biblioteca nova, adicione no requirements.txt e me avise. Não apague nem perca os dados que já estão salvos. Se precisar mudar o formato dos dados, converta os dados antigos automaticamente na primeira vez que o programa abrir. Trate os erros novos do mesmo jeito que o programa já trata, sem deixar o programa fechar sozinho.':'Não apague nem perca os dados que já estão salvos. Se precisar mudar o formato dos dados, converta os antigos automaticamente. Não adicione bibliotecas novas sem necessidade.');
@@ -1066,15 +1066,8 @@ function build(){
     if(max)L.push('Depois de terminar, teste de novo as partes principais do programa'+(py?', fechando e abrindo pra ver se os dados continuam salvos':'')+', e me diga se viu algum outro problema no código que valha a pena arrumar depois, sem arrumar agora.');
   }else{
   /* 1. o pedido dele, aprimorado */
-  let p1=objetivo?frase(objetivo):frase(`Crie ${P.tipo}`);
+  let p1=orig;
   if(py&&!/python/i.test(a.t))p1+=a.plat==='pyweb'?' Faça em Python, com Flask.':a.plat==='pyjogo'?' Faça em Python, com Pygame.':' Faça em Python.';
-  let nv=0;
-  pedidos.forEach(x=>{
-    let t=x.replace(/\.$/,'');
-    if(/^\p{L}+(ar|er|ir)\b/u.test(t)&&!/^(deve|pode|precisa)\b/i.test(t)){t=(nv++?'também quero ':'quero ')+t[0].toLowerCase()+t.slice(1)}
-    p1+=' '+frase(t);
-  });
-  contexto.forEach(x=>p1+=' '+frase(x));
   L.push(p1);
   /* 2. funções pra ficar completo */
   if(d){
@@ -1086,7 +1079,6 @@ function build(){
   }
   /* 3. visual */
   const V=[];
-  if(visPed.length)V.push('No visual, quero '+junta(visPed.map(x=>x.replace(/\.$/,'').replace(/^(com|quero|com o|com a)\s+/i,'').replace(/^\p{Lu}/u,c=>c.toLowerCase())))+'.');
   const tema=has(n,/\b(escuro|dark|preto)\b/)?'tema escuro de verdade':has(n,/\b(claro|branco|light)\b/)?'tema claro':'tema claro e escuro, seguindo o sistema';
   if(cores.length)V.push(`Use ${tema}, com ${junta(cores)} como ${cores.length>1?'cores principais':'cor principal'}: uma cor de destaque pros botões e itens ativos, e o resto em tons neutros, sempre com bom contraste nos textos.`);
   else V.push(`Use ${tema}, com uma cor de destaque pros botões e itens ativos e bom contraste nos textos.`);
@@ -1168,7 +1160,7 @@ $('aai').onclick=async()=>{
   const ctl=new AbortController();
   const ins=`Você é especialista em escrever prompts para IAs que programam (como o Claude Code). Abaixo está o pedido de uma pessoa e um rascunho de prompt montado automaticamente. Reescreva e aprimore o rascunho para virar o melhor prompt possível:
 - Mantenha fielmente a intenção e todos os pedidos da pessoa. Não invente funções que mudem a ideia, mas complete o que faltar com escolhas sensatas e diga quais suposições fez.
-- Mantenha o texto da pessoa como base e aprimore deixando mais completo e detalhado, técnico, específico e sem ambiguidade.
+- Comece com o texto da pessoa EXATAMENTE do jeito que ela escreveu, só com o português corrigido (mesmas palavras, mesmo jeito informal, sem trocar por sinônimos nem deixar formal). Depois disso, aprimore deixando mais completo e detalhado, técnico, específico e sem ambiguidade.
 - Escreva em texto corrido, em parágrafos, como a própria pessoa pedindo. NÃO divida em checklist, NÃO use listas de tópicos nem títulos de seção.
 - Linguagem: ${st.plat==='python'?'o projeto é SEMPRE em Python (a pessoa sempre usa Python), escolha as bibliotecas certas pra isso':'a plataforma escolhida no rascunho'}.
 - Tipo de pedido: ${analisa($('ain').value).criar?'criar um projeto do zero':'ALTERAR um programa que já existe. NÃO escreva "crie um programa" nem trate como projeto novo: peça pra ler o código atual, mudar só o que foi pedido e não quebrar nada'}.
