@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Corretor de textos</title>
-<meta name="claude:search" content="Site de correção de textos em português que funciona sem inteligência artificial, com regras próprias. Na aba Texto a pessoa digita e o texto corrigido aparece na hora, com marcações e botão de copiar. Na aba Prompt ela descreve uma ideia em três partes, descrição, projeto e interface, e o site monta um prompt detalhado para IA, com print de tela recortável e arquivos de exemplo anexados.">
+<meta name="claude:search" content="Site de correção de textos em português que funciona sem inteligência artificial, com regras próprias. Na aba Texto a pessoa digita e o texto corrigido aparece na hora, com marcações e botão de copiar. Na aba Prompt ela descreve uma ideia em três partes e o site monta um prompt detalhado para IA, com print de tela e arquivos anexados. Na aba Prompt avançado ela fala o que quer e recebe um prompt técnico completo, com medidor do que falta no pedido.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px}
   <nav role="tablist">
    <button class="tab" role="tab" aria-selected="true" data-p="texto">Texto</button>
    <button class="tab" role="tab" aria-selected="false" data-p="prompt">Prompt</button>
-   <button class="tab" role="tab" aria-selected="false" disabled>Aba 3 <small>em breve</small></button>
+   <button class="tab" role="tab" aria-selected="false" data-p="avancado">Prompt avançado</button>
   </nav>
  </div>
 </header>
@@ -224,6 +224,79 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
  </div>
 </div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="tbtn" hidden></button></div>
+<div id="pane-avancado" class="pane" hidden>
+<style>
+.adv{display:grid;gap:14px}
+@media(min-width:980px){.adv{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.adv textarea{min-height:190px}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.opt>span{font-size:13px;font-weight:800;color:var(--mute);width:100%}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:38px;padding:0 12px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ac);box-shadow:0 1px 4px #0002}
+.meter{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .4s}
+.meter b{font-size:15px;min-width:3.2em;text-align:right}
+.miss{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.miss li{font-size:15px}
+.miss li.ok{color:var(--mute)}
+.miss li.ok::before{content:"✓ ";color:var(--ok);font-weight:800}
+.miss li.no::before{content:"• ";color:var(--ac);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;color:var(--ink)}
+.chip:hover{border-color:var(--ac);color:var(--ac)}
+.aiwrap[hidden]{display:none}
+.aibtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(var(--ac),var(--ac));color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-weight:800;font-size:15px}
+.aibtn:disabled{opacity:.6}
+.src{font-size:13px;color:var(--mute);margin-left:auto}
+</style>
+<main class="wrap">
+ <p class="pintro">Fala do teu jeito o que você quer. O site corrige, entende o tipo de projeto e monta o prompt mais completo possível: papel da IA, funções, dados, telas, regras técnicas, casos de erro e checklist final.</p>
+ <div class="adv">
+  <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+   <section class="card">
+    <h2>O que você quer <button class="clr1" type="button" id="aclr" aria-label="Limpar pedido">Limpar</button></h2>
+    <textarea id="ain" aria-label="O que você quer" placeholder="Ex: quero um app pra controlar meus treinos da academia…"></textarea>
+    <div class="opts">
+     <div class="opt"><span>Plataforma</span><div class="seg" id="oplat">
+      <button type="button" data-v="auto" aria-pressed="true">Automático</button>
+      <button type="button" data-v="site" aria-pressed="false">Site</button>
+      <button type="button" data-v="app" aria-pressed="false">App de celular</button>
+      <button type="button" data-v="pc" aria-pressed="false">Programa de PC</button>
+      <button type="button" data-v="jogo" aria-pressed="false">Jogo</button>
+     </div></div>
+     <div class="opt"><span>Onde vou colar o prompt</span><div class="seg" id="odest">
+      <button type="button" data-v="code" aria-pressed="true">Claude Code</button>
+      <button type="button" data-v="chat" aria-pressed="false">Chat de IA</button>
+     </div></div>
+     <div class="opt"><span>Nível de detalhe</span><div class="seg" id="onivel">
+      <button type="button" data-v="completo" aria-pressed="true">Completo</button>
+      <button type="button" data-v="maximo" aria-pressed="false">Máximo</button>
+     </div></div>
+    </div>
+   </section>
+   <section class="card">
+    <h2>Pra deixar ainda melhor</h2>
+    <div class="meter"><div class="bar"><i id="abar"></i></div><b id="apct">0%</b></div>
+    <ul class="miss" id="amiss"></ul>
+   </section>
+  </div>
+  <section class="card">
+   <h2>Prompt avançado <span class="n" id="acount"></span></h2>
+   <div class="pout" id="aout"></div>
+   <div class="row">
+    <button class="cp" id="acp" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar prompt</span></button>
+    <button class="btn2" id="afix" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Corrigir texto</button>
+    <span class="aiwrap" id="aiwrap" hidden><button class="aibtn" id="aai" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Aprimorar com IA</span></button></span>
+    <span class="src" id="asrc">Montado pelo site, sem IA</span>
+   </div>
+   <p class="hint" id="aihint" hidden>O botão Aprimorar com IA só aparece quando o site é aberto pelo Claude. No GitHub o prompt é montado pelo próprio site.</p>
+  </section>
+ </div>
+</main>
+</div>
 <script>
 const Corretor=(()=>{
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -299,7 +372,7 @@ function suggest(w,nameOnly){
   CACHE.set(w,bw);return bw;
 }
 const D={};
-`nao:não voce:você voces:vocês vc:você vcs:vocês tb:também tbm:também tmb:também tambem:também porem:porém alguem:alguém ninguem:ninguém ngm:ninguém alem:além ate:até ja:já la:lá so:só pe:pé fe:fé cafe:café sera:será entao:então estao:estão sao:são mae:mãe maes:mães irma:irmã irmas:irmãs amanha:amanhã manha:manhã tres:três mes:mês ingles:inglês portugues:português facil:fácil dificil:difícil faceis:fáceis dificeis:difíceis util:útil uteis:úteis inutil:inútil agua:água area:área ferias:férias familia:família historia:história historias:histórias memoria:memória vitoria:vitória gloria:glória trajetoria:trajetória sabado:sábado sabados:sábados musica:música musicas:músicas video:vídeo videos:vídeos numero:número numeros:números pagina:página paginas:páginas publico:público publica:pública proximo:próximo proxima:próxima proximos:próximos ultimo:último ultima:última ultimos:últimos unico:único unica:única otimo:ótimo otima:ótima pessimo:péssimo pessima:péssima rapido:rápido rapida:rápida medico:médico medica:médica duvida:dúvida duvidas:dúvidas obvio:óbvio obvia:óbvia serio:sério logico:lógico logica:lógica tecnico:técnico pratico:prático basico:básico basica:básica classico:clássico fisica:física quimica:química matematica:matemática politica:política apos:após atras:atrás atraz:atrás alias:aliás ola:olá sofa:sofá ve:vê le:lê cha:chá tenis:tênis onibus:ônibus lapis:lápis virus:vírus bonus:bônus inicio:início exercicio:exercício negocio:negócio negocios:negócios silencio:silêncio premio:prêmio predio:prédio espaco:espaço comeco:começo cabeca:cabeça forca:força preco:preço precos:preços servico:serviço faco:faço acucar:açúcar almoco:almoço moca:moça moco:moço crianca:criança criancas:crianças danca:dança licenca:licença diferenca:diferença esperanca:esperança seguranca:segurança mudanca:mudança lembranca:lembrança cansaco:cansaço abraco:abraço abracos:abraços pedaco:pedaço braco:braço bracos:braços palhaco:palhaço fumaca:fumaça praca:praça graca:graça gracas:graças conheco:conheço parabens:parabéns proprio:próprio propria:própria heroi:herói chapeu:chapéu ceu:céu papeis:papéis aneis:anéis hoteis:hotéis pasteis:pastéis movel:móvel automovel:automóvel saude:saúde conteudo:conteúdo bau:baú egoista:egoísta saida:saída juizo:juízo orgao:órgão tao:tão ta:tá to:tô eh:é ne:né neh:né hj:hoje cmg:comigo ctg:contigo msm:mesmo mt:muito mto:muito mta:muita mts:muitos mtos:muitos mtas:muitas agr:agora dps:depois td:tudo tds:todos oq:o_que oque:o_que kd:cadê cade:cadê sla:sei_lá vdd:verdade pfv:por_favor obg:obrigado fzr:fazer qnd:quando qdo:quando qto:quanto blz:beleza flw:falou vlw:valeu mds:meu_Deus nd:nada cm:com tlg:tá_ligado n:não deus:Deus derrepente:de_repente concerteza:com_certeza comcerteza:com_certeza agente:a_gente porisso:por_isso apartir:a_partir denovo:de_novo encima:em_cima porfavor:por_favor aver:a_ver seje:seja esteje:esteja menas:menos mendingo:mendigo poblema:problema pobrema:problema poblemas:problemas quiz:quis puz:pus atravez:através atraves:através analizar:analisar pesquizar:pesquisar exesso:excesso excecao:exceção excessao:exceção enchergar:enxergar chingar:xingar mecher:mexer mechendo:mexendo bixo:bicho xato:chato xata:chata dexa:deixa dexar:deixar dexei:deixei dexou:deixou bejo:beijo bejos:beijos quejo:queijo caxa:caixa baxo:baixo baxa:baixa dinhero:dinheiro primero:primeiro primera:primeira verdadero:verdadeiro brasilero:brasileiro brasilera:brasileira intero:inteiro intera:inteira otro:outro otra:outra otros:outros otras:outras poco:pouco pocos:poucos loco:louco loca:louca vo:vou trousse:trouxe trouce:trouxe fis:fiz fes:fez quizer:quiser quizesse:quisesse presiso:preciso presisa:precisa presisar:precisar aconteseu:aconteceu acontese:acontece conheser:conhecer nescessario:necessário nessesario:necessário necessario:necessário nescessidade:necessidade exelente:excelente exeto:exceto agradeso:agradeço comesar:começar comessar:começar comesou:começou comessou:começou almosso:almoço almosar:almoçar cabesa:cabeça pesoa:pessoa pesoas:pessoas trabaio:trabalho intendi:entendi intende:entende intender:entender iscola:escola istudar:estudar esquese:esquece esqueser:esquecer posivel:possível pocivel:possível mermo:mesmo frustado:frustrado pertubar:perturbar pertubado:perturbado impecilho:empecilho cabeleleiro:cabeleireiro mortandela:mortadela iorgute:iogurte previlegio:privilégio beneficiente:beneficente metereologia:meteorologia adevogado:advogado github:GitHub whatsapp:WhatsApp zap:WhatsApp youtube:YouTube instagram:Instagram insta:Instagram tiktok:TikTok google:Google javascript:JavaScript html:HTML css:CSS`
+`nao:não voce:você voces:vocês vc:você vcs:vocês tb:também tbm:também tmb:também tambem:também porem:porém alguem:alguém ninguem:ninguém ngm:ninguém alem:além ate:até ja:já la:lá so:só pe:pé fe:fé cafe:café sera:será entao:então estao:estão sao:são mae:mãe maes:mães irma:irmã irmas:irmãs amanha:amanhã manha:manhã tres:três mes:mês ingles:inglês portugues:português facil:fácil dificil:difícil faceis:fáceis dificeis:difíceis util:útil uteis:úteis inutil:inútil agua:água area:área ferias:férias familia:família historia:história historias:histórias memoria:memória vitoria:vitória gloria:glória trajetoria:trajetória sabado:sábado sabados:sábados musica:música musicas:músicas video:vídeo videos:vídeos numero:número numeros:números pagina:página paginas:páginas publico:público publica:pública proximo:próximo proxima:próxima proximos:próximos ultimo:último ultima:última ultimos:últimos unico:único unica:única otimo:ótimo otima:ótima pessimo:péssimo pessima:péssima rapido:rápido rapida:rápida medico:médico medica:médica duvida:dúvida duvidas:dúvidas obvio:óbvio obvia:óbvia serio:sério logico:lógico logica:lógica tecnico:técnico pratico:prático basico:básico basica:básica classico:clássico fisica:física quimica:química matematica:matemática politica:política apos:após atras:atrás atraz:atrás alias:aliás ola:olá sofa:sofá ve:vê le:lê cha:chá tenis:tênis onibus:ônibus lapis:lápis virus:vírus bonus:bônus inicio:início exercicio:exercício negocio:negócio negocios:negócios silencio:silêncio premio:prêmio predio:prédio espaco:espaço comeco:começo cabeca:cabeça forca:força preco:preço precos:preços servico:serviço faco:faço acucar:açúcar almoco:almoço moca:moça moco:moço crianca:criança criancas:crianças danca:dança licenca:licença diferenca:diferença esperanca:esperança seguranca:segurança mudanca:mudança lembranca:lembrança cansaco:cansaço abraco:abraço abracos:abraços pedaco:pedaço braco:braço bracos:braços palhaco:palhaço fumaca:fumaça praca:praça graca:graça gracas:graças conheco:conheço parabens:parabéns proprio:próprio propria:própria heroi:herói chapeu:chapéu ceu:céu papeis:papéis aneis:anéis hoteis:hotéis pasteis:pastéis movel:móvel automovel:automóvel saude:saúde conteudo:conteúdo bau:baú egoista:egoísta saida:saída juizo:juízo orgao:órgão tao:tão ta:tá to:tô eh:é ne:né neh:né hj:hoje cmg:comigo ctg:contigo msm:mesmo mt:muito mto:muito mta:muita mts:muitos mtos:muitos mtas:muitas agr:agora dps:depois td:tudo tds:todos oq:o_que oque:o_que kd:cadê cade:cadê sla:sei_lá vdd:verdade pfv:por_favor obg:obrigado fzr:fazer qnd:quando qdo:quando qto:quanto blz:beleza flw:falou vlw:valeu mds:meu_Deus nd:nada cm:com tlg:tá_ligado n:não deus:Deus derrepente:de_repente concerteza:com_certeza comcerteza:com_certeza agente:a_gente porisso:por_isso apartir:a_partir denovo:de_novo encima:em_cima porfavor:por_favor aver:a_ver seje:seja esteje:esteja menas:menos mendingo:mendigo poblema:problema pobrema:problema poblemas:problemas quiz:quis puz:pus atravez:através atraves:através analizar:analisar pesquizar:pesquisar exesso:excesso excecao:exceção excessao:exceção enchergar:enxergar chingar:xingar mecher:mexer mechendo:mexendo bixo:bicho xato:chato xata:chata dexa:deixa dexar:deixar dexei:deixei dexou:deixou bejo:beijo bejos:beijos quejo:queijo caxa:caixa baxo:baixo baxa:baixa dinhero:dinheiro primero:primeiro primera:primeira verdadero:verdadeiro brasilero:brasileiro brasilera:brasileira intero:inteiro intera:inteira otro:outro otra:outra otros:outros otras:outras poco:pouco pocos:poucos loco:louco loca:louca vo:vou trousse:trouxe trouce:trouxe fis:fiz fes:fez quizer:quiser quizesse:quisesse presiso:preciso presisa:precisa presisar:precisar aconteseu:aconteceu acontese:acontece conheser:conhecer nescessario:necessário nessesario:necessário necessario:necessário nescessidade:necessidade exelente:excelente exeto:exceto agradeso:agradeço comesar:começar comessar:começar comesou:começou comessou:começou almosso:almoço almosar:almoçar cabesa:cabeça pesoa:pessoa pesoas:pessoas trabaio:trabalho intendi:entendi intende:entende intender:entender iscola:escola istudar:estudar esquese:esquece esqueser:esquecer posivel:possível pocivel:possível mermo:mesmo frustado:frustrado pertubar:perturbar pertubado:perturbado impecilho:empecilho cabeleleiro:cabeleireiro mortandela:mortadela iorgute:iogurte previlegio:privilégio beneficiente:beneficente metereologia:meteorologia adevogado:advogado app:app apps:apps site:site sites:sites online:online offline:offline wifi:wi-fi link:link links:links login:login email:e-mail ok:ok game:game games:games layout:layout design:design mouse:mouse download:download upload:upload print:print prints:prints feed:feed post:post posts:posts stories:stories story:story chat:chat bot:bot bots:bots ranking:ranking stream:stream live:live mod:mod mods:mods pc:PC pcs:PCs ia:IA api:API android:Android iphone:iPhone windows:Windows python:Python github:GitHub whatsapp:WhatsApp zap:WhatsApp youtube:YouTube instagram:Instagram insta:Instagram tiktok:TikTok google:Google javascript:JavaScript html:HTML css:CSS`
 .split(' ').forEach(p=>{const i=p.indexOf(':');D[p.slice(0,i)]=p.slice(i+1).replace(/_/g,' ')});
 
 const SUJ=new Set('porque pois também sempre não nao ele ela isso isto aquilo voce você quem que oque onde como qual tudo nada ninguem ninguém aí ai já ja hoje agora aqui lá la isso ela'.split(' '));
@@ -501,7 +574,7 @@ fetch('palavras.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(tx=>{Corr
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SUBS={texto:'Corrige na hora, direto no site',prompt:'Tua ideia virando um prompt caprichado'};
+const SUBS={texto:'Corrige na hora, direto no site',prompt:'Tua ideia virando um prompt caprichado',avancado:'O prompt mais completo possível'};
 
 /* abas */
 const tabs=[...document.querySelectorAll('.tab[data-p]')];
@@ -515,7 +588,7 @@ function show(p){
 tabs.forEach(t=>t.onclick=()=>show(t.dataset.p));
 let start='texto';
 try{start=localStorage.getItem('corretor-aba')||'texto'}catch(e){}
-if(location.hash==='#prompt'||location.hash==='#texto')start=location.hash.slice(1);
+if(SUBS[location.hash.slice(1)])start=location.hash.slice(1);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SUBS[h])show(h)});
 
 /* toast */
@@ -787,8 +860,277 @@ $('pclr').onclick=()=>{
   F.forEach(k=>$(k).value='');files.splice(0).forEach(f=>URL.revokeObjectURL(f.url));saveD();renderFiles();
 };
 document.addEventListener('dicionario',build);
+window.PK={fix,formal,bullets,lists,toast};
 show(SUBS[start]?start:'texto');
 renderFiles();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const {fix,formal,bullets,lists,toast}=window.PK;
+const EX='quero um app pra controlar meus treinos da academia, tem que dar pra colocar os exercicios as series e o peso de cada dia e ver minha evolucao, vou usar no celular';
+const st={plat:'auto',dest:'code',nivel:'completo'};
+try{const s=JSON.parse(localStorage.getItem('corretor-avancado')||'null');if(s){$('ain').value=s.t??EX;Object.assign(st,s.o||{})}else $('ain').value=EX}catch(e){$('ain').value=EX}
+const save=()=>{try{localStorage.setItem('corretor-avancado',JSON.stringify({t:$('ain').value,o:st}))}catch(e){}};
+function seg(id,k){const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[k]));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[k]=b.dataset.v;set();save();build()});set()}
+seg('oplat','plat');seg('odest','dest');seg('onivel','nivel');
+
+const N=s=>' '+s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')+' ';
+const has=(t,re)=>re.test(t);
+
+/* modelos por assunto: dados, funções essenciais e extras */
+const DOM=[
+ {re:/\b(gasto|conta|contas|financ|dinheiro|orcamento|salario|despesa|receita mensal|economi)/,nome:'controle financeiro',
+  dados:['Lançamento: descrição, valor, tipo (entrada ou saída), categoria, data, se é fixo ou parcelado (e em quantas parcelas)'],
+  ess:['Cadastrar, editar e apagar lançamentos','Resumo do mês com total de entradas, total de saídas e saldo','Navegar entre os meses','Separar por categoria (mercado, contas fixas, lazer, transporte e outras)'],
+  ext:['Gráfico de gastos por categoria','Aviso quando o saldo ficar negativo','Contas parceladas aparecendo automaticamente nos meses seguintes']},
+ {re:/\b(treino|academia|exercicio|musculac|serie|series|carga)/,nome:'controle de treinos',
+  dados:['Exercício: nome, grupo muscular','Registro: data, exercício, séries, repetições, peso (kg), observação'],
+  ess:['Cadastrar exercícios','Registrar o treino do dia com séries, repetições e peso','Histórico por data','Ver a evolução de carga de cada exercício'],
+  ext:['Gráfico de evolução do peso por exercício','Marcar recorde pessoal (maior carga)','Montar fichas de treino (A, B, C) e repetir com um toque']},
+ {re:/\b(tarefa|afazer|to do|todo|checklist|lembrete|pendencia)/,nome:'lista de tarefas',
+  dados:['Tarefa: título, descrição, prazo, prioridade (baixa, média, alta), concluída (sim ou não), data de criação'],
+  ess:['Criar, editar, concluir e apagar tarefas','Filtrar por pendentes e concluídas','Ordenar por prazo e prioridade'],
+  ext:['Destaque para tarefas atrasadas','Contador de tarefas do dia','Arrastar pra reordenar']},
+ {re:/\b(receita|culinaria|cozinha|comida|ingrediente)/,nome:'livro de receitas',
+  dados:['Receita: nome, categoria, tempo de preparo, porções, ingredientes (lista), modo de preparo (passos), foto opcional'],
+  ess:['Cadastrar, editar e apagar receitas','Buscar por nome ou ingrediente','Filtrar por categoria'],
+  ext:['Ajustar porções recalculando os ingredientes','Modo cozinhar com passo a passo em tela cheia','Favoritas']},
+ {re:/\b(loja|produto|venda|estoque|carrinho|pedido|cardapio|delivery)/,nome:'loja ou vendas',
+  dados:['Produto: nome, preço, categoria, estoque, foto opcional','Pedido: itens, quantidades, total, data, status'],
+  ess:['Lista de produtos com busca e filtro por categoria','Carrinho com soma automática do total','Controle de estoque'],
+  ext:['Resumo de vendas do dia e do mês','Gerar a mensagem do pedido pronta pra mandar no WhatsApp','Aviso de estoque baixo']},
+ {re:/\b(estudo|estudar|curso|aula|quiz|prova|flashcard|materia)/,nome:'estudos',
+  dados:['Matéria ou módulo: nome','Item de estudo: pergunta ou tópico, resposta ou conteúdo, acertos, erros, última revisão'],
+  ess:['Organizar o conteúdo por matéria','Modo de prática com perguntas','Mostrar o progresso (acertos e erros)'],
+  ext:['Revisão espaçada priorizando o que errou mais','Sequência de dias estudando','Modo flashcard']},
+ {re:/\b(agenda|evento|compromisso|horario|calendario|reserva|agendamento)/,nome:'agenda',
+  dados:['Evento: título, data, hora de início, hora de fim, local, observação, cor'],
+  ess:['Criar, editar e apagar eventos','Ver por dia, semana e mês','Destacar o dia de hoje'],
+  ext:['Eventos que se repetem','Lista dos próximos compromissos','Busca por título']},
+ {re:/\b(cs|cs2|counter|dota|valorant|lol|esports|campeonato|time|times|ranking|partida|jogadores)\b/,nome:'esports',
+  dados:['Time: nome, sigla, país, logo opcional, pontos no ranking','Jogador: nick, time, função, estatísticas','Partida: time A, time B, placar, data, campeonato, mapas'],
+  ess:['Ranking de times ordenado por pontos','Lista de partidas com resultado e próximas partidas','Página de cada time com elenco'],
+  ext:['Filtro por campeonato','Destaque de partidas ao vivo ou do dia','Comparar dois times']},
+ {re:/\b(nota|notas|anotac|diario|bloco)/,nome:'anotações',
+  dados:['Nota: título, texto, etiquetas, data de criação, data de edição, fixada'],
+  ess:['Criar, editar e apagar notas','Busca no título e no texto','Fixar notas importantes'],
+  ext:['Etiquetas coloridas','Salvar automaticamente enquanto digita','Exportar como texto']},
+ {re:/\b(portfolio|curriculo|site pessoal|landing|empresa|negocio)/,nome:'site de apresentação',
+  dados:['Conteúdo fixo: seções, textos, imagens, contatos'],
+  ess:['Topo com nome e chamada principal','Seções de serviços ou projetos','Área de contato com WhatsApp e redes sociais'],
+  ext:['Animações suaves ao rolar','Depoimentos (só se forem reais)','Botão flutuante de WhatsApp']}
+];
+const JOGO={dados:['Estado do jogo: tela atual (menu, jogando, pausa, fim), pontuação, vidas, fase, recorde'],
+  ess:['Menu inicial com botão de jogar','Controles por toque e teclado','Pontuação na tela e tela de fim de jogo com jogar de novo'],
+  ext:['Dificuldade que aumenta aos poucos','Recorde salvo','Efeitos sonoros com botão de mudo']};
+
+function analisa(raw){
+  const t=fix(raw),n=N(t);
+  let plat=st.plat;
+  if(plat==='auto'){
+    if(has(n,/\b(jogo|game)\b/))plat='jogo';
+    else if(has(n,/\b(programa|software|executavel|exe|python|windows)\b/)&&!has(n,/\bsite\b/))plat='pc';
+    else if(has(n,/\b(app|aplicativo|celular|mobile)\b/))plat='app';
+    else plat='site';
+  }
+  const dom=plat==='jogo'?Object.assign({nome:'jogo'},JOGO):(DOM.find(d=>d.re.test(n))||null);
+  return{t,n,plat,dom};
+}
+
+const PLAT={
+ site:{tipo:'um site',stack:'HTML, CSS e JavaScript puro, sem framework e sem etapa de build',arq:['index.html (estrutura)','style.css (visual)','script.js (lógica)','README.md (como abrir e publicar)']},
+ app:{tipo:'um aplicativo web pensado pro celular (abre no navegador e pode ser instalado na tela inicial)',stack:'HTML, CSS e JavaScript puro, com manifest.json e service worker simples pra poder instalar e abrir offline',arq:['index.html','style.css','script.js','manifest.json','sw.js (cache offline)','icon.svg','README.md']},
+ pc:{tipo:'um programa de computador para Windows',stack:'Python 3 com interface gráfica (CustomTkinter se precisar de visual moderno, senão Tkinter), salvando dados em JSON ou SQLite',arq:['main.py (abre o programa)','interface.py (telas)','dados.py (salvar e carregar)','requirements.txt','README.md (como instalar e abrir)']},
+ jogo:{tipo:'um jogo que roda no navegador',stack:'HTML, CSS e JavaScript puro com Canvas, loop com requestAnimationFrame',arq:['index.html','style.css','game.js (loop, física e regras)','README.md']}
+};
+
+function checks(a){
+  const n=a.n;
+  return[
+   {ok:st.plat!=='auto'||has(n,/\b(site|app|aplicativo|programa|jogo|game|pagina)\b/),txt:'Que tipo de projeto é',chips:[['Site','vai ser um site.'],['App de celular','vai ser um app pra usar no celular.'],['Programa de PC','vai ser um programa pra usar no computador.']]},
+   {ok:has(n,/\b(celular|pc|computador|github|navegador|windows|notebook|tablet)\b/),txt:'Onde vai usar ou publicar',chips:[['No celular','vou usar no celular.'],['No PC','vou usar no computador.'],['No GitHub','vai ficar no GitHub.']]},
+   {ok:(t=>(t.match(/\b(\p{L}+[aei]r)\b/gu)||[]).length>=2)(a.t)||t2(a.t)>=3,txt:'O que ele precisa fazer (pelo menos 2 ações)',chips:[['Cadastrar e editar','tem que dar pra cadastrar, editar e apagar.'],['Buscar','tem que ter busca.'],['Mostrar resumo','tem que mostrar um resumo com os totais.']]},
+   {ok:has(n,/\b(salva|salvar|guardar|guarda|nao perder|historico|banco)\b/)||a.plat==='jogo',txt:'Se precisa salvar os dados',chips:[['Salvar tudo','tem que salvar tudo pra não perder quando fechar.']]},
+   {ok:has(n,/\b(escuro|claro|dark|cor|cores|azul|verde|vermelho|roxo|rosa|laranja|amarelo|preto|branco|dourado|cinza|minimalista|moderno|simples)\b/),txt:'Como quer o visual (cores, estilo)',chips:[['Tema escuro','quero o tema escuro.'],['Tema claro','quero o tema claro.'],['Moderno e limpo','quero um visual moderno e limpo.']]},
+   {ok:has(n,/\b(aba|abas|tela|telas|pagina|paginas|menu|botao|botoes)\b/),txt:'Como vai ser organizado (abas, telas, menu)',chips:[['Com abas','quero dividido em abas.'],['Menu embaixo','quero um menu embaixo igual app.']]}
+  ];
+}
+function t2(t){return t.split(/[,.]|\se\s/).filter(s=>s.trim().split(/\s+/).length>=3).length}
+
+function build(){
+  const raw=$('ain').value;save();
+  if(!raw.trim()){$('aout').className='pout empty';$('aout').textContent='Escreve o que você quer que o prompt aparece aqui.';$('acount').textContent='';last='';renderChecks(null);return}
+  const a=analisa(raw),P=PLAT[a.plat],max=st.nivel==='maximo',code=st.dest==='code';
+  const n=a.n,d=a.dom;
+  const cap=x=>x?x[0].toUpperCase()+x.slice(1):x;
+  const frases=formal(a.t).split(/(?<=[.!?])\s+|\n+/)
+    .flatMap(x=>x.split(/,\s+/).reduce((acc,c)=>{if(acc.length&&/^(o|a|os|as|um|uma|e|ou|de|do|da|dos|das|com|sem|mais|menos)\s/i.test(c))acc[acc.length-1]+=', '+c;else acc.push(c);return acc},[]))
+    .flatMap(x=>x.split(/\s+e\s+(?=(?:ver|mostrar|salvar|ter|poder|criar|fazer|editar|apagar|calcular|enviar|mandar|gerar|abrir|mudar|escolher|buscar|filtrar|imprimir|compartilhar)\b)/i))
+    .map(x=>x.trim().replace(/[.,;]+$/,'')).filter(x=>x.length>2);
+  let objetivo='';
+  if(frases.length&&/^(quero|preciso|gostaria|criar|fazer|faz|cria|um|uma|me faz|me cria)\b/i.test(frases[0]))objetivo=frases.shift();
+  const CTX=/\b(vou usar|vai usar|usar no|uso no|será publicado|vai rodar|vai funcionar|ficará no|quero usar)\b/i;
+  const VISR=/\b(fundo|cor|cores|tema|visual|botão|botões|fonte|escuro|claro|layout|design|bonito|moderno|minimalista|estilo)\b/i;
+  const contexto=frases.filter(x=>CTX.test(x)).map(x=>cap(x)+'.');
+  const visPed=frases.filter(x=>!CTX.test(x)&&VISR.test(x)).map(x=>cap(x)+'.');
+  const pedidos=frases.filter(x=>!CTX.test(x)&&!VISR.test(x)).map(x=>cap(lists(x))+'.');
+  objetivo=objetivo?cap(objetivo.replace(/^(quero|preciso|gostaria de|gostaria|me faz|me cria|faz|cria|fazer)\s+(que\s+)?/i,'Criar ').replace(/^Criar (um|uma) (um|uma) /i,'Criar $1 '))+'.':'';
+  const tec=[`Stack: ${P.stack}.`];
+  if(has(n,/github/))tec.push('Publicação no GitHub Pages: só arquivos estáticos, caminhos relativos, nada de servidor e nenhuma chave de API no código.');
+  if(a.plat!=='pc'){
+    tec.push(a.plat==='app'||has(n,/\b(celular|mobile)\b/)?'Mobile first: desenhar primeiro pra 360px de largura, áreas de toque de no mínimo 44px, depois adaptar pro PC.':'Responsivo: funcionar bem de 360px até telas grandes.');
+    tec.push('Dados salvos no localStorage com uma chave versionada (ex: app-dados-v1), lidos com try/catch e com valores padrão quando estiver vazio.');
+  }else tec.push('Dados salvos em arquivo JSON na pasta do programa, criado automaticamente na primeira vez.');
+  tec.push('Código organizado em funções pequenas com nomes claros em português, comentado nos pontos importantes.');
+  if(has(n,/\b(valor|reais|r\$|dinheiro|preco|gasto|salario|conta)/))tec.push('Valores em reais no formato brasileiro (R$ 1.234,56), usando Intl.NumberFormat com pt-BR.');
+  if(has(n,/\b(data|dia|mes|semana|ano|prazo|calendario|agenda)\b/))tec.push('Datas no formato brasileiro (dd/mm/aaaa), sem erro de fuso horário (usar a data local).');
+  const vis=[];
+  if(has(n,/\b(escuro|dark|preto)\b/))vis.push('Tema escuro de verdade, com contraste bom nos textos.');
+  else if(has(n,/\b(claro|branco|light)\b/))vis.push('Tema claro, com contraste bom nos textos.');
+  else vis.push('Tema claro e escuro automático, seguindo a configuração do aparelho.');
+  const cores=['azul','verde','vermelho','roxo','rosa','laranja','amarelo','dourado','cinza','vinho'].filter(c=>new RegExp('\\b'+c).test(n));
+  if(cores.length)vis.push('Cores pedidas: '+cores.join(', ')+'. Uma delas como cor de destaque (botões e item ativo) e o resto em tons neutros.');
+  vis.push('Visual moderno com cara de produto pronto: espaçamento generoso, cantos arredondados, hierarquia clara de títulos e uma fonte legível do Google Fonts.');
+  vis.push('Estados de tela pensados: vazio (com mensagem explicando o que fazer), carregando, erro e sucesso.');
+  vis.push('Feedback em toda ação: aviso curto de salvo, apagado ou copiado, e confirmação dentro da própria tela antes de apagar algo.');
+  vis.push('Animações curtas e suaves, desligadas pra quem usa a opção de reduzir movimento.');
+  vis.push('Acessível: foco visível, botões com nome, contraste adequado.');
+  const borda=['Campos obrigatórios vazios: não salvar e mostrar o aviso no próprio campo.','Números negativos, letras em campo de número e valores gigantes.','Textos muito longos sem quebrar o layout.','Primeiro uso, sem nenhum dado salvo.','Dados salvos corrompidos ou de uma versão antiga: não travar, recuperar o que der.'];
+  const L=[];
+  L.push('# Papel');
+  L.push(`Você é um desenvolvedor sênior e designer de interface. Vai construir ${P.tipo}${d?' de '+d.nome:''} completo e funcionando, com qualidade de produto pronto. Leia tudo antes de começar.`);
+  L.push('');
+  L.push('# Pedido original');
+  L.push('> '+a.t.replace(/\n/g,'\n> '));
+  L.push('');
+  L.push('# Objetivo');
+  L.push((objetivo||`Criar ${P.tipo}${d?' de '+d.nome:''} seguindo o pedido acima.`)+' O resultado precisa ser simples de usar, bonito e confiável.');
+  if(contexto.length){L.push('');L.push('# Contexto de uso');contexto.forEach(x=>L.push('- '+x))}
+  L.push('');
+  L.push('# Funcionalidades obrigatórias');
+  pedidos.forEach(x=>L.push('- '+x));
+  if(!pedidos.length&&!d)L.push('- Defina as funções essenciais pra cumprir o objetivo e liste elas no plano antes de codar.');
+  if(d)d.ess.forEach(x=>L.push('- '+x+'.'));
+  if(d){L.push('');L.push('# Extras recomendados');L.push('Implemente se não deixar o projeto confuso:');d.ext.forEach(x=>L.push('- '+x+'.'))}
+  if(d){L.push('');L.push('# Dados');d.dados.forEach(x=>L.push('- '+x+'.'));L.push('- Cada item com um id único e data de criação.')}
+  L.push('');
+  L.push('# Interface e experiência');
+  if(visPed.length){L.push('Pedido de visual: '+visPed.join(' '))}
+  vis.forEach(x=>L.push('- '+x));
+  if(has(n,/\babas?\b/))L.push('- Navegação por abas, lembrando a aba aberta ao recarregar.');
+  else if(a.plat==='app')L.push('- Menu de navegação fixo embaixo, igual app, com no máximo 5 itens.');
+  L.push('');
+  L.push('# Requisitos técnicos');
+  tec.forEach(x=>L.push('- '+x));
+  L.push('');
+  L.push('# Casos de borda');
+  borda.forEach(x=>L.push('- '+x));
+  L.push('');
+  L.push('# Entregáveis');
+  P.arq.forEach(x=>L.push('- '+x));
+  L.push('');
+  if(code){
+    L.push('# Como trabalhar');
+    L.push('1. Antes de codar, escreva um plano curto: telas, estrutura de arquivos e como os dados ficam salvos.');
+    L.push('2. Crie os arquivos completos. Nada de TODO, trecho faltando ou "resto do código aqui".');
+    L.push('3. Revise o código procurando erros de lógica e de layout no celular, e corrija.');
+    L.push('4. Rode e teste cada funcionalidade obrigatória. Corrija qualquer erro no console.');
+    L.push('5. No final, mostre um resumo do que foi feito e o passo a passo pra abrir'+(has(n,/github/)?' e publicar no GitHub Pages.':'.'));
+  }else{
+    L.push('# Formato da resposta');
+    L.push('- Comece com um resumo curto do que vai construir.');
+    L.push('- Entregue o código completo de cada arquivo num bloco separado, com o nome do arquivo em cima.');
+    L.push('- Termine com o passo a passo pra abrir e testar.');
+  }
+  L.push('');
+  L.push('# Regras');
+  L.push('- Não invente funções que contradizem o pedido. Se algo estiver ambíguo, escolha a opção mais simples e explique no final.');
+  L.push('- Todos os textos da interface em português do Brasil.');
+  if(a.plat!=='pc')L.push('- Nada de bibliotecas pesadas sem necessidade.');
+  if(max){
+    L.push('');
+    L.push('# Plano de testes');
+    L.push('- Testar no celular (360px) e no PC (1280px).');
+    L.push('- Criar, editar e apagar itens e recarregar a página pra ver se tudo continua salvo.');
+    L.push('- Testar cada caso de borda da lista acima.');
+    L.push('');
+    L.push('# Melhorias futuras (não fazer agora, só listar no final)');
+    L.push('- Sugira 3 melhorias que fariam sentido numa próxima versão.');
+  }
+  L.push('');
+  L.push('# Checklist de pronto');
+  pedidos.forEach(x=>L.push('- [ ] '+x));
+  L.push('- [ ] Funciona no celular e no PC sem quebrar o layout.');
+  L.push('- [ ] Dados continuam lá depois de fechar e abrir de novo.');
+  L.push('- [ ] Nenhum erro no console.');
+  last=L.join('\n');
+  if(!aiOn){$('aout').className='pout';$('aout').textContent=last;$('acount').textContent=last.split(/\s+/).length+' palavras'}
+  renderChecks(a);
+}
+function renderChecks(a){
+  if(!a){$('amiss').innerHTML='';$('abar').style.width='0';$('apct').textContent='0%';return}
+  const C=checks(a),ok=C.filter(c=>c.ok).length,p=Math.round(ok/C.length*100);
+  $('abar').style.width=p+'%';$('apct').textContent=p+'%';
+  $('amiss').innerHTML=C.map((c,i)=>c.ok?`<li class="ok">${c.txt}</li>`:`<li class="no">${c.txt}<div class="chips">${c.chips.map((h,j)=>`<button class="chip" type="button" data-c="${i}-${j}">+ ${h[0]}</button>`).join('')}</div></li>`).join('');
+  $('amiss').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const[i,j]=b.dataset.c.split('-').map(Number);
+    const add=C[i].chips[j][1];const v=$('ain').value.trim();$('ain').value=v+(v&&!/[.!?,]$/.test(v)?', ':' ')+add;aiOn=false;setSrc();build()};
+}
+let last='',tm,aiOn=false,aiText='';
+$('ain').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{aiOn=false;setSrc();build()},200)});
+$('aclr').onclick=()=>{const v=$('ain').value;if(!v)return;$('ain').value='';aiOn=false;setSrc();build();$('ain').focus();toast('Pedido limpo.','Desfazer',()=>{$('ain').value=v;build()})};
+$('afix').onclick=()=>{const v=$('ain').value;if(!v.trim())return;const c=Corretor.correct(v);if(c===v){toast('Teu texto já tá certinho.');return}
+  $('ain').value=c;aiOn=false;setSrc();build();toast('Texto corrigido.','Desfazer',()=>{$('ain').value=v;build()})};
+const acp=$('acp'),acl=acp.querySelector('span');
+acp.onclick=async()=>{
+  const txt=aiOn?aiText:last;if(!txt)return;let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){
+    try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0;top:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand('copy');ta.remove()}catch(e2){}
+  }
+  if(ok){acp.classList.add('ok');acl.textContent='Copiado!'}
+  else{const rg=document.createRange();rg.selectNodeContents($('aout'));const s=getSelection();s.removeAllRanges();s.addRange(rg);acl.textContent='Texto selecionado, copia'}
+  setTimeout(()=>{acp.classList.remove('ok');acl.textContent='Copiar prompt'},1800);
+};
+function setSrc(){$('asrc').textContent=aiOn?'Aprimorado pela IA':'Montado pelo site, sem IA';if(!aiOn&&last){$('aout').textContent=last}}
+
+/* Aprimorar com IA: só existe quando o site está aberto dentro do Claude */
+let sample=null,busy=false;
+if(window.claude&&window.claude.use){
+  window.claude.use('sample').then(s=>{if(!s)return;sample=s;$('aiwrap').hidden=false}).catch(()=>{});
+}else $('aihint').hidden=false;
+$('aai').onclick=async()=>{
+  if(!sample||busy||!last)return;busy=true;const b=$('aai'),bl=b.querySelector('span');b.disabled=true;bl.textContent='Aprimorando…';
+  const ctl=new AbortController();
+  const ins=`Você é especialista em escrever prompts para IAs que programam (como o Claude Code). Abaixo está o pedido de uma pessoa e um rascunho de prompt montado automaticamente. Reescreva e aprimore o rascunho para virar o melhor prompt possível:
+- Mantenha fielmente a intenção e todos os pedidos da pessoa. Não invente funções que mudem a ideia, mas complete o que faltar com escolhas sensatas e diga quais suposições fez.
+- Deixe técnico, específico e sem ambiguidade: papel, objetivo, funcionalidades, dados, telas e fluxo, interface, requisitos técnicos, casos de borda, entregáveis, como trabalhar e checklist de pronto.
+- Destino do prompt: ${st.dest==='code'?'Claude Code (a IA cria os arquivos e testa)':'um chat de IA (a IA responde com o código)'}.
+- Escreva em português do Brasil, em Markdown, com títulos e listas.
+- NUNCA use travessão nem meia-risca (— ou –).
+- Responda SOMENTE com o prompt final, sem comentários antes ou depois.
+
+Pedido da pessoa:
+${fix($('ain').value)}
+
+Rascunho:
+${last}`;
+  try{
+    aiOn=true;$('asrc').textContent='Aprimorando com IA…';
+    const r=await sample(ins,{modelTier:'complex',cache:false,signal:ctl.signal,onText:({text})=>{if(text&&text!=='Thinking...'){$('aout').textContent=text.replace(/\s*[—–]\s*/g,', ')}}});
+    aiText=(r.text||'').replace(/\s*[—–]\s*/g,', ').trim();
+    if(!aiText)throw{message:'Veio vazio.'};
+    $('aout').textContent=aiText;$('acount').textContent=aiText.split(/\s+/).length+' palavras';setSrc();
+    toast('Prompt aprimorado pela IA.','Ver o automático',()=>{aiOn=false;setSrc();build()});
+  }catch(e){
+    aiOn=false;setSrc();build();
+    toast(e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco e tenta de novo.':e&&e.code==='not_granted'?'Precisa permitir o acesso ao Claude.':'Não deu pra aprimorar agora. O prompt automático continua aí.');
+  }
+  busy=false;b.disabled=false;bl.textContent='Aprimorar com IA';
+};
+document.addEventListener('dicionario',()=>{if(!aiOn)build()});
+build();
 }
 </script>
 </body>
