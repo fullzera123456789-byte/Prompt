@@ -261,10 +261,10 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
     <textarea id="ain" aria-label="O que você quer" placeholder="Ex: quero um app pra controlar meus treinos da academia…"></textarea>
     <div class="opts">
      <div class="opt"><span>Plataforma</span><div class="seg" id="oplat">
-      <button type="button" data-v="auto" aria-pressed="true">Automático</button>
+      <button type="button" data-v="python" aria-pressed="true">Python</button>
+      <button type="button" data-v="auto" aria-pressed="false">Automático</button>
       <button type="button" data-v="site" aria-pressed="false">Site</button>
       <button type="button" data-v="app" aria-pressed="false">App de celular</button>
-      <button type="button" data-v="pc" aria-pressed="false">Programa de PC</button>
       <button type="button" data-v="jogo" aria-pressed="false">Jogo</button>
      </div></div>
      <div class="opt"><span>Onde vou colar o prompt</span><div class="seg" id="odest">
@@ -869,9 +869,10 @@ renderFiles();
 {
 const $=id=>document.getElementById(id);
 const {fix,formal,bullets,lists,toast}=window.PK;
-const EX='quero um app pra controlar meus treinos da academia, tem que dar pra colocar os exercicios as series e o peso de cada dia e ver minha evolucao, vou usar no celular';
-const st={plat:'auto',dest:'code',nivel:'completo'};
-try{const s=JSON.parse(localStorage.getItem('corretor-avancado')||'null');if(s){$('ain').value=s.t??EX;Object.assign(st,s.o||{})}else $('ain').value=EX}catch(e){$('ain').value=EX}
+const EX='quero um programa pra controlar meus treinos da academia, tem que dar pra colocar os exercicios as series e o peso de cada dia e ver minha evolucao, com tema escuro';
+const st={plat:'python',dest:'code',nivel:'completo',v:2};
+try{const s=JSON.parse(localStorage.getItem('corretor-avancado')||'null');if(s){$('ain').value=s.t??EX;Object.assign(st,s.o||{});if(!s.o||s.o.v!==2){st.plat='python';st.v=2}}else $('ain').value=EX}catch(e){$('ain').value=EX}
+if(st.plat==='pc')st.plat='python';
 const save=()=>{try{localStorage.setItem('corretor-avancado',JSON.stringify({t:$('ain').value,o:st}))}catch(e){}};
 function seg(id,k){const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[k]));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[k]=b.dataset.v;set();save();build()});set()}
@@ -930,13 +931,18 @@ const JOGO={dados:['Estado do jogo: tela atual (menu, jogando, pausa, fim), pont
 function analisa(raw){
   const t=fix(raw),n=N(t);
   let plat=st.plat;
+  if(plat==='python'){
+    if(has(n,/\b(jogo|game)\b/))plat='pyjogo';
+    else if(has(n,/\b(site|pagina web|navegador|web)\b/))plat='pyweb';
+    else plat='pygui';
+  }
   if(plat==='auto'){
     if(has(n,/\b(jogo|game)\b/))plat='jogo';
     else if(has(n,/\b(programa|software|executavel|exe|python|windows)\b/)&&!has(n,/\bsite\b/))plat='pc';
     else if(has(n,/\b(app|aplicativo|celular|mobile)\b/))plat='app';
     else plat='site';
   }
-  const dom=plat==='jogo'?Object.assign({nome:'jogo'},JOGO):(DOM.find(d=>d.re.test(n))||null);
+  const dom=plat==='jogo'||plat==='pyjogo'?Object.assign({nome:'jogo'},JOGO):(DOM.find(d=>d.re.test(n))||null);
   return{t,n,plat,dom};
 }
 
@@ -944,6 +950,9 @@ const PLAT={
  site:{tipo:'um site',stack:'HTML, CSS e JavaScript puro, sem framework e sem etapa de build',arq:['index.html (estrutura)','style.css (visual)','script.js (lógica)','README.md (como abrir e publicar)']},
  app:{tipo:'um aplicativo web pensado pro celular (abre no navegador e pode ser instalado na tela inicial)',stack:'HTML, CSS e JavaScript puro, com manifest.json e service worker simples pra poder instalar e abrir offline',arq:['index.html','style.css','script.js','manifest.json','sw.js (cache offline)','icon.svg','README.md']},
  pc:{tipo:'um programa de computador para Windows',stack:'Python 3 com interface gráfica (CustomTkinter se precisar de visual moderno, senão Tkinter), salvando dados em JSON ou SQLite',arq:['main.py (abre o programa)','interface.py (telas)','dados.py (salvar e carregar)','requirements.txt','README.md (como instalar e abrir)']},
+ pygui:{tipo:'um programa de computador em Python com interface gráfica',stack:'Python 3.11 ou mais novo, interface com CustomTkinter (visual moderno, tema escuro e claro), dados em JSON com a biblioteca padrão json e pathlib',arq:['main.py (abre o programa)','app/interface.py (janela, telas e componentes)','app/dados.py (salvar, carregar e validar os dados)','app/config.py (cores, tamanhos e caminhos)','dados/ (pasta criada automaticamente com o arquivo JSON)','requirements.txt','Abrir.bat (abre o programa com dois cliques no Windows)','README.md (como instalar, abrir e gerar o .exe)']},
+ pyweb:{tipo:'um site feito em Python que roda no computador e abre no navegador',stack:'Python 3.11 ou mais novo com Flask, templates HTML com Jinja2, CSS próprio e um pouco de JavaScript só onde precisar, dados em SQLite com a biblioteca padrão sqlite3',arq:['app.py (servidor Flask e rotas)','dados.py (banco SQLite: criar tabelas, salvar e buscar)','templates/ (páginas HTML)','static/style.css','static/script.js','requirements.txt','Abrir.bat (inicia o servidor e abre o navegador)','README.md']},
+ pyjogo:{tipo:'um jogo em Python',stack:'Python 3.11 ou mais novo com Pygame, loop principal com clock a 60 FPS, recorde salvo em JSON',arq:['main.py (abre o jogo)','jogo/cenas.py (menu, jogando, pausa, fim de jogo)','jogo/entidades.py (jogador, inimigos, itens)','jogo/config.py (tamanhos, cores, velocidade)','assets/ (sons e imagens, se usar)','requirements.txt','Abrir.bat','README.md']},
  jogo:{tipo:'um jogo que roda no navegador',stack:'HTML, CSS e JavaScript puro com Canvas, loop com requestAnimationFrame',arq:['index.html','style.css','game.js (loop, física e regras)','README.md']}
 };
 
@@ -951,7 +960,7 @@ function checks(a){
   const n=a.n;
   return[
    {ok:st.plat!=='auto'||has(n,/\b(site|app|aplicativo|programa|jogo|game|pagina)\b/),txt:'Que tipo de projeto é',chips:[['Site','vai ser um site.'],['App de celular','vai ser um app pra usar no celular.'],['Programa de PC','vai ser um programa pra usar no computador.']]},
-   {ok:has(n,/\b(celular|pc|computador|github|navegador|windows|notebook|tablet)\b/),txt:'Onde vai usar ou publicar',chips:[['No celular','vou usar no celular.'],['No PC','vou usar no computador.'],['No GitHub','vai ficar no GitHub.']]},
+   {ok:st.plat==='python'||has(n,/\b(celular|pc|computador|github|navegador|windows|notebook|tablet)\b/),txt:'Onde vai usar ou publicar',chips:[['No celular','vou usar no celular.'],['No PC','vou usar no computador.'],['No GitHub','vai ficar no GitHub.']]},
    {ok:(t=>(t.match(/\b(\p{L}+[aei]r)\b/gu)||[]).length>=2)(a.t)||t2(a.t)>=3,txt:'O que ele precisa fazer (pelo menos 2 ações)',chips:[['Cadastrar e editar','tem que dar pra cadastrar, editar e apagar.'],['Buscar','tem que ter busca.'],['Mostrar resumo','tem que mostrar um resumo com os totais.']]},
    {ok:has(n,/\b(salva|salvar|guardar|guarda|nao perder|historico|banco)\b/)||a.plat==='jogo',txt:'Se precisa salvar os dados',chips:[['Salvar tudo','tem que salvar tudo pra não perder quando fechar.']]},
    {ok:has(n,/\b(escuro|claro|dark|cor|cores|azul|verde|vermelho|roxo|rosa|laranja|amarelo|preto|branco|dourado|cinza|minimalista|moderno|simples)\b/),txt:'Como quer o visual (cores, estilo)',chips:[['Tema escuro','quero o tema escuro.'],['Tema claro','quero o tema claro.'],['Moderno e limpo','quero um visual moderno e limpo.']]},
@@ -964,10 +973,10 @@ function build(){
   const raw=$('ain').value;save();
   if(!raw.trim()){$('aout').className='pout empty';$('aout').textContent='Escreve o que você quer que o prompt aparece aqui.';$('acount').textContent='';last='';renderChecks(null);return}
   const a=analisa(raw),P=PLAT[a.plat],max=st.nivel==='maximo',code=st.dest==='code';
-  const n=a.n,d=a.dom;
+  const n=a.n,d=a.dom,py=a.plat.startsWith('py');
   const cap=x=>x?x[0].toUpperCase()+x.slice(1):x;
   const frases=formal(a.t).split(/(?<=[.!?])\s+|\n+/)
-    .flatMap(x=>x.split(/,\s+/).reduce((acc,c)=>{if(acc.length&&/^(o|a|os|as|um|uma|e|ou|de|do|da|dos|das|com|sem|mais|menos)\s/i.test(c))acc[acc.length-1]+=', '+c;else acc.push(c);return acc},[]))
+    .flatMap(x=>x.split(/,\s+/).reduce((acc,c)=>{if(acc.length&&/^(o|a|os|as|um|uma|e|ou|de|do|da|dos|das|mais|menos)\s/i.test(c))acc[acc.length-1]+=', '+c;else acc.push(c);return acc},[]))
     .flatMap(x=>x.split(/\s+e\s+(?=(?:ver|mostrar|salvar|ter|poder|criar|fazer|editar|apagar|calcular|enviar|mandar|gerar|abrir|mudar|escolher|buscar|filtrar|imprimir|compartilhar)\b)/i))
     .map(x=>x.trim().replace(/[.,;]+$/,'')).filter(x=>x.length>2);
   let objetivo='';
@@ -979,13 +988,25 @@ function build(){
   const pedidos=frases.filter(x=>!CTX.test(x)&&!VISR.test(x)).map(x=>cap(lists(x))+'.');
   objetivo=objetivo?cap(objetivo.replace(/^(quero|preciso|gostaria de|gostaria|me faz|me cria|faz|cria|fazer)\s+(que\s+)?/i,'Criar ').replace(/^Criar (um|uma) (um|uma) /i,'Criar $1 '))+'.':'';
   const tec=[`Stack: ${P.stack}.`];
+  if(py){
+    tec.push('Rodar no Windows com o comando python main.py'+(a.plat==='pyweb'?' (ou python app.py)':'')+', usando um ambiente virtual (venv) e as dependências fixadas no requirements.txt.');
+    tec.push('Caminhos sempre relativos à pasta do programa usando pathlib (Path(__file__).parent), nunca caminho fixo tipo C:\\Users. Arquivos lidos e salvos em UTF-8 pra não quebrar acentos.');
+    tec.push(a.plat==='pyweb'?'Banco SQLite criado automaticamente na primeira vez, com as tabelas certas.':'Dados salvos em JSON na pasta dados/, criada automaticamente na primeira vez. Salvar num arquivo temporário e depois trocar, pra não corromper se fechar no meio.');
+    tec.push('Separar interface e lógica: a interface só chama funções do dados.py, nada de lógica de dados misturada nos botões.');
+    tec.push('Erros tratados com try/except mostrando uma mensagem amigável na tela, e um arquivo erros.log com os detalhes pra eu te mandar se der problema.');
+    tec.push('Tipagem (type hints) e docstrings curtas em português nas funções principais. Seguir o PEP 8.');
+    if(a.plat==='pygui')tec.push('Janela com tamanho inicial de 1100x700, redimensionável, centralizada na tela, com tamanho mínimo pra não quebrar o layout.');
+    tec.push('Incluir no README o comando do PyInstaller pra gerar um .exe (pyinstaller --noconsole --onefile main.py) e explicar onde o .exe fica.');
+    if(has(n,/github/))tec.push('Vai ficar no GitHub: incluir um .gitignore pra venv, __pycache__, dados/ e dist/, e nenhuma senha ou chave no código.');
+  }else{
   if(has(n,/github/))tec.push('Publicação no GitHub Pages: só arquivos estáticos, caminhos relativos, nada de servidor e nenhuma chave de API no código.');
   if(a.plat!=='pc'){
     tec.push(a.plat==='app'||has(n,/\b(celular|mobile)\b/)?'Mobile first: desenhar primeiro pra 360px de largura, áreas de toque de no mínimo 44px, depois adaptar pro PC.':'Responsivo: funcionar bem de 360px até telas grandes.');
     tec.push('Dados salvos no localStorage com uma chave versionada (ex: app-dados-v1), lidos com try/catch e com valores padrão quando estiver vazio.');
   }else tec.push('Dados salvos em arquivo JSON na pasta do programa, criado automaticamente na primeira vez.');
-  tec.push('Código organizado em funções pequenas com nomes claros em português, comentado nos pontos importantes.');
-  if(has(n,/\b(valor|reais|r\$|dinheiro|preco|gasto|salario|conta)/))tec.push('Valores em reais no formato brasileiro (R$ 1.234,56), usando Intl.NumberFormat com pt-BR.');
+  }
+  if(!py)tec.push('Código organizado em funções pequenas com nomes claros em português, comentado nos pontos importantes.');
+  if(has(n,/\b(valor|reais|r\$|dinheiro|preco|gasto|salario|conta)/))tec.push('Valores em reais no formato brasileiro (R$ 1.234,56), '+(py?'com uma função própria de formatação (não depender do locale do Windows).':'usando Intl.NumberFormat com pt-BR.'));
   if(has(n,/\b(data|dia|mes|semana|ano|prazo|calendario|agenda)\b/))tec.push('Datas no formato brasileiro (dd/mm/aaaa), sem erro de fuso horário (usar a data local).');
   const vis=[];
   if(has(n,/\b(escuro|dark|preto)\b/))vis.push('Tema escuro de verdade, com contraste bom nos textos.');
@@ -993,15 +1014,19 @@ function build(){
   else vis.push('Tema claro e escuro automático, seguindo a configuração do aparelho.');
   const cores=['azul','verde','vermelho','roxo','rosa','laranja','amarelo','dourado','cinza','vinho'].filter(c=>new RegExp('\\b'+c).test(n));
   if(cores.length)vis.push('Cores pedidas: '+cores.join(', ')+'. Uma delas como cor de destaque (botões e item ativo) e o resto em tons neutros.');
-  vis.push('Visual moderno com cara de produto pronto: espaçamento generoso, cantos arredondados, hierarquia clara de títulos e uma fonte legível do Google Fonts.');
+  if(py&&a.plat!=='pyweb'){
+    vis.push(a.plat==='pyjogo'?'Visual caprichado mesmo com formas simples: cores fortes, sombras, efeitos de partícula leves e textos grandes e legíveis.':'Visual moderno com cara de programa profissional: barra lateral com o menu, cartões com cantos arredondados, espaçamento generoso e fonte Segoe UI.');
+    vis.push('Ícones simples feitos com texto ou desenhados, sem depender de arquivos de imagem externos.');
+  }else vis.push('Visual moderno com cara de produto pronto: espaçamento generoso, cantos arredondados, hierarquia clara de títulos e uma fonte legível do Google Fonts.');
   vis.push('Estados de tela pensados: vazio (com mensagem explicando o que fazer), carregando, erro e sucesso.');
   vis.push('Feedback em toda ação: aviso curto de salvo, apagado ou copiado, e confirmação dentro da própria tela antes de apagar algo.');
-  vis.push('Animações curtas e suaves, desligadas pra quem usa a opção de reduzir movimento.');
-  vis.push('Acessível: foco visível, botões com nome, contraste adequado.');
+  if(py&&a.plat==='pygui'){vis.push('Atalhos de teclado: Enter pra salvar, Esc pra cancelar, Ctrl+F pra buscar.');vis.push('Tabelas e listas com rolagem e ordenação ao clicar no título da coluna.')}
+  else{vis.push('Animações curtas e suaves, desligadas pra quem usa a opção de reduzir movimento.');vis.push('Acessível: foco visível, botões com nome, contraste adequado.')}
   const borda=['Campos obrigatórios vazios: não salvar e mostrar o aviso no próprio campo.','Números negativos, letras em campo de número e valores gigantes.','Textos muito longos sem quebrar o layout.','Primeiro uso, sem nenhum dado salvo.','Dados salvos corrompidos ou de uma versão antiga: não travar, recuperar o que der.'];
+  if(py)borda.push('Programa aberto de outra pasta ou pelo .exe: os caminhos continuam funcionando.','Nome de pasta com acento ou espaço.','Fechar o programa no meio de um salvamento.');
   const L=[];
   L.push('# Papel');
-  L.push(`Você é um desenvolvedor sênior e designer de interface. Vai construir ${P.tipo}${d?' de '+d.nome:''} completo e funcionando, com qualidade de produto pronto. Leia tudo antes de começar.`);
+  L.push(`Você é um desenvolvedor ${py?'Python ':''}sênior e designer de interface. Vai construir ${P.tipo}${d&&d.nome!=='jogo'?' de '+d.nome:''} completo e funcionando, com qualidade de produto pronto. Leia tudo antes de começar.`);
   L.push('');
   L.push('# Pedido original');
   L.push('> '+a.t.replace(/\n/g,'\n> '));
@@ -1022,6 +1047,7 @@ function build(){
   vis.forEach(x=>L.push('- '+x));
   if(has(n,/\babas?\b/))L.push('- Navegação por abas, lembrando a aba aberta ao recarregar.');
   else if(a.plat==='app')L.push('- Menu de navegação fixo embaixo, igual app, com no máximo 5 itens.');
+  else if(a.plat==='pygui')L.push('- Menu na barra lateral à esquerda, com uma tela pra cada parte do programa.');
   L.push('');
   L.push('# Requisitos técnicos');
   tec.forEach(x=>L.push('- '+x));
@@ -1032,7 +1058,15 @@ function build(){
   L.push('# Entregáveis');
   P.arq.forEach(x=>L.push('- '+x));
   L.push('');
-  if(code){
+  if(code&&py){
+    L.push('# Como trabalhar');
+    L.push('1. Antes de codar, escreva um plano curto: telas, estrutura de arquivos, como os dados ficam salvos e quais bibliotecas vai usar.');
+    L.push('2. Crie o ambiente virtual (python -m venv venv), o requirements.txt e instale as dependências.');
+    L.push('3. Crie os arquivos completos. Nada de TODO, pass vazio, trecho faltando ou "resto do código aqui".');
+    L.push('4. Rode o programa, teste cada funcionalidade obrigatória e corrija qualquer erro ou traceback que aparecer no terminal.');
+    L.push('5. Revise o código procurando erros de lógica e partes repetidas, e simplifique.');
+    L.push('6. No final, mostre um resumo do que foi feito, como abrir (Abrir.bat ou python main.py) e como gerar o .exe.');
+  }else if(code){
     L.push('# Como trabalhar');
     L.push('1. Antes de codar, escreva um plano curto: telas, estrutura de arquivos e como os dados ficam salvos.');
     L.push('2. Crie os arquivos completos. Nada de TODO, trecho faltando ou "resto do código aqui".');
@@ -1049,12 +1083,13 @@ function build(){
   L.push('# Regras');
   L.push('- Não invente funções que contradizem o pedido. Se algo estiver ambíguo, escolha a opção mais simples e explique no final.');
   L.push('- Todos os textos da interface em português do Brasil.');
-  if(a.plat!=='pc')L.push('- Nada de bibliotecas pesadas sem necessidade.');
+  if(py)L.push('- Usar só bibliotecas confiáveis e conhecidas, e só quando a biblioteca padrão do Python não resolver.');
+  else if(a.plat!=='pc')L.push('- Nada de bibliotecas pesadas sem necessidade.');
   if(max){
     L.push('');
     L.push('# Plano de testes');
-    L.push('- Testar no celular (360px) e no PC (1280px).');
-    L.push('- Criar, editar e apagar itens e recarregar a página pra ver se tudo continua salvo.');
+    if(py){L.push('- Abrir pelo terminal e pelo Abrir.bat, e testar com a janela pequena e maximizada.');L.push('- Criar, editar e apagar itens, fechar o programa, abrir de novo e ver se tudo continua salvo.')}
+    else{L.push('- Testar no celular (360px) e no PC (1280px).');L.push('- Criar, editar e apagar itens e recarregar a página pra ver se tudo continua salvo.')}
     L.push('- Testar cada caso de borda da lista acima.');
     L.push('');
     L.push('# Melhorias futuras (não fazer agora, só listar no final)');
@@ -1063,9 +1098,15 @@ function build(){
   L.push('');
   L.push('# Checklist de pronto');
   pedidos.forEach(x=>L.push('- [ ] '+x));
+  if(py){
+    L.push('- [ ] Abre sem erro com python main.py e com o Abrir.bat.');
+    L.push('- [ ] Dados continuam lá depois de fechar e abrir de novo.');
+    L.push('- [ ] Nenhum traceback no terminal usando todas as funções.');
+    L.push('- [ ] README explica instalar, abrir e gerar o .exe.');
+  }else{
   L.push('- [ ] Funciona no celular e no PC sem quebrar o layout.');
   L.push('- [ ] Dados continuam lá depois de fechar e abrir de novo.');
-  L.push('- [ ] Nenhum erro no console.');
+  L.push('- [ ] Nenhum erro no console.');}
   last=L.join('\n');
   if(!aiOn){$('aout').className='pout';$('aout').textContent=last;$('acount').textContent=last.split(/\s+/).length+' palavras'}
   renderChecks(a);
@@ -1106,6 +1147,7 @@ $('aai').onclick=async()=>{
   const ins=`Você é especialista em escrever prompts para IAs que programam (como o Claude Code). Abaixo está o pedido de uma pessoa e um rascunho de prompt montado automaticamente. Reescreva e aprimore o rascunho para virar o melhor prompt possível:
 - Mantenha fielmente a intenção e todos os pedidos da pessoa. Não invente funções que mudem a ideia, mas complete o que faltar com escolhas sensatas e diga quais suposições fez.
 - Deixe técnico, específico e sem ambiguidade: papel, objetivo, funcionalidades, dados, telas e fluxo, interface, requisitos técnicos, casos de borda, entregáveis, como trabalhar e checklist de pronto.
+- Linguagem: ${st.plat==='python'?'o projeto é SEMPRE em Python (a pessoa sempre usa Python), escolha as bibliotecas certas pra isso':'a plataforma escolhida no rascunho'}.
 - Destino do prompt: ${st.dest==='code'?'Claude Code (a IA cria os arquivos e testa)':'um chat de IA (a IA responde com o código)'}.
 - Escreva em português do Brasil, em Markdown, com títulos e listas.
 - NUNCA use travessão nem meia-risca (— ou –).
