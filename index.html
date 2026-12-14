@@ -227,39 +227,74 @@ const Corretor=(()=>{
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
 const skel=w=>strip(w.toLowerCase().replace(/ç/g,'c'));
 function key(w){
-  let s=w.toLowerCase().replace(/ç/g,'s');
-  s=strip(s);
-  s=s.replace(/^h/,'').replace(/ch/g,'x').replace(/sh/g,'x').replace(/lh/g,'li').replace(/nh/g,'ni')
+  let s=strip(w.toLowerCase().replace(/ç/g,'s'));
+  return s.replace(/^h/,'').replace(/ch/g,'x').replace(/sh/g,'x').replace(/lh/g,'li').replace(/nh/g,'ni')
    .replace(/qu(?=[ei])/g,'k').replace(/qu/g,'ku').replace(/c(?=[ei])/g,'s').replace(/c/g,'k')
    .replace(/g(?=[ei])/g,'j').replace(/xs/g,'s').replace(/sc(?=[ei])/g,'s').replace(/z/g,'s')
    .replace(/y/g,'i').replace(/w/g,'v').replace(/^i(?=[snm])/,'e').replace(/([^r])\1+/g,'$1');
-  return s;
 }
 const AB='abcdefghijklmnopqrstuvwxyzáàâãéêíóôõúç';
-function ed1(w){
-  const o=new Set();
-  for(let i=0;i<=w.length;i++){
-    if(i<w.length)o.add(w.slice(0,i)+w.slice(i+1));
-    if(i<w.length-1)o.add(w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2));
-    for(const c of AB){if(i<w.length)o.add(w.slice(0,i)+c+w.slice(i+1));o.add(w.slice(0,i)+c+w.slice(i))}
+const KB=['qwertyuiop','asdfghjklç','zxcvbnm'];
+const ADJ={};
+KB.forEach((r,y)=>[...r].forEach((c,x)=>{ADJ[c]=new Set();
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const rr=KB[y+dy];if(!rr)continue;const o=rr[x+dx+(dy?0:0)];if(o&&o!==c)ADJ[c].add(o)}}));
+const PH=new Set(['s|z','s|ç','c|ç','c|s','c|k','q|k','g|j','x|s','i|e','o|u','l|u','m|n','x|z','s|x']);
+function subCost(a,b){
+  if(skel(a)===skel(b))return 0.2;
+  if(PH.has(a+'|'+b)||PH.has(b+'|'+a))return 0.5;
+  const sa=skel(a),sb=skel(b);
+  if(ADJ[sa]&&ADJ[sa].has(sb))return 0.75;
+  return 1.1;
+}
+function gen1(w){
+  const o=new Map();const put=(s,c)=>{if(s===w||!s)return;const p=o.get(s);if(p==null||c<p)o.set(s,c)};
+  const n=w.length;
+  for(let i=0;i<=n;i++){
+    if(i<n){
+      const dbl=(i>0&&w[i-1]===w[i])||(i+1<n&&w[i+1]===w[i]);
+      put(w.slice(0,i)+w.slice(i+1),dbl?0.3:(w[i]==='h'?0.6:1.0));
+      if(i<n-1)put(w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2),0.6);
+      for(const c of AB)if(c!==w[i])put(w.slice(0,i)+c+w.slice(i+1),subCost(w[i],c));
+    }
+    for(const c of AB){
+      const dbl=(i>0&&w[i-1]===c)||(i<n&&w[i]===c);
+      put(w.slice(0,i)+c+w.slice(i),dbl?0.3:(c==='h'?0.5:(c==='u'&&i>0&&/[qg]/.test(w[i-1])?0.5:1.0)));
+    }
   }
-  o.delete(w);return o;
+  return o;
+}
+function multi(w){
+  /* trocas de várias letras que soam igual */
+  const o=new Map();const R=[[/ss/g,'ç',0.4],[/ç/g,'ss',0.4],[/x/g,'ch',0.4],[/ch/g,'x',0.4],[/sc/g,'s',0.4],[/s/g,'sc',0.5],[/xc/g,'s',0.5],[/s/g,'ss',0.3],[/ss/g,'s',0.3],[/rr/g,'r',0.3],[/r/g,'rr',0.3],[/ç/g,'s',0.4],[/qu/g,'k',0.5],[/k/g,'qu',0.5],[/lh/g,'li',0.5],[/li/g,'lh',0.5],[/nh/g,'ni',0.5],[/ni/g,'nh',0.5],[/am$/,'ão',0.5],[/ão$/,'am',0.5],[/u$/,'l',0.4],[/l$/,'u',0.4],[/^es/,'is',0.5],[/^is/,'es',0.5],[/^en/,'in',0.5],[/^in/,'en',0.5],[/^h/,'',0.5]];
+  for(const[re,to,c]of R){const rx=new RegExp(re.source,re.flags.replace('g',''));let m;const g=new RegExp(re.source,'g');
+    while((m=g.exec(w))){const s=w.slice(0,m.index)+to+w.slice(m.index+m[0].length);if(s!==w&&(!o.has(s)||o.get(s)>c))o.set(s,c);if(!m[0].length)g.lastIndex++}}
+  return o;
 }
 let V=null,ERR=null,SKEL=null,KEY=null,UNK=new Set();
 function load(txt){
   const [a,b='']=txt.split('\n#\n');
-  V=new Map();SKEL=new Map();KEY=new Map();ERR=new Map();
+  V=new Map();SKEL=new Map();KEY=new Map();ERR=new Map();CACHE.clear();
   a.split('\n').forEach((w,i)=>{if(!w)return;V.set(w,i);const s=skel(w),k=key(w);if(!SKEL.has(s))SKEL.set(s,w);if(!KEY.has(k))KEY.set(k,w)});
   b.split('\n').forEach(l=>{const i=l.indexOf(' ');if(i>0)ERR.set(l.slice(0,i),l.slice(i+1))});
   return V.size;
 }
+const CACHE=new Map();
 function suggest(w,nameOnly){
-  const s=SKEL.get(skel(w));if(s&&s!==w)return s;
-  if(nameOnly)return null;
-  const k=KEY.get(key(w));if(k&&k!==w&&Math.abs(k.length-w.length)<=2)return k;
-  if(w.length<4)return null;
-  let best=null,br=1e9;for(const e of ed1(w)){const r=V.get(e);if(r!=null&&r<br){br=r;best=e}}
-  return best;
+  const s=SKEL.get(skel(w));
+  if(nameOnly)return s&&s!==w?s:null;
+  if(CACHE.has(w))return CACHE.get(w);
+  let bw=null,bs=1e9;
+  const tryc=(x,cost,max)=>{if(cost>max)return;const r=V.get(x);if(r==null)return;const sc=cost+0.3*Math.log10(r+20);if(sc<bs){bs=sc;bw=x}};
+  if(s&&s!==w)tryc(s,0.1,9);
+  const k=KEY.get(key(w));if(k&&k!==w)tryc(k,0.4,9);
+  const m=multi(w);for(const[x,c]of m)tryc(x,c,9);
+  const g=gen1(w);for(const[x,c]of g)tryc(x,c,1.2);
+  if(!bw&&w.length>=5){
+    for(const[x,c]of [...g,...m]){if(c>1.0)continue;
+      for(const[y,c2]of gen1(x))tryc(y,c+c2,1.8);
+      for(const[y,c2]of multi(x))tryc(y,c+c2,1.8);}
+  }
+  CACHE.set(w,bw);return bw;
 }
 const D={};
 `nao:não voce:você voces:vocês vc:você vcs:vocês tb:também tbm:também tmb:também tambem:também porem:porém alguem:alguém ninguem:ninguém ngm:ninguém alem:além ate:até ja:já la:lá so:só pe:pé fe:fé cafe:café sera:será entao:então estao:estão sao:são mae:mãe maes:mães irma:irmã irmas:irmãs amanha:amanhã manha:manhã tres:três mes:mês ingles:inglês portugues:português facil:fácil dificil:difícil faceis:fáceis dificeis:difíceis util:útil uteis:úteis inutil:inútil agua:água area:área ferias:férias familia:família historia:história historias:histórias memoria:memória vitoria:vitória gloria:glória trajetoria:trajetória sabado:sábado sabados:sábados musica:música musicas:músicas video:vídeo videos:vídeos numero:número numeros:números pagina:página paginas:páginas publico:público publica:pública proximo:próximo proxima:próxima proximos:próximos ultimo:último ultima:última ultimos:últimos unico:único unica:única otimo:ótimo otima:ótima pessimo:péssimo pessima:péssima rapido:rápido rapida:rápida medico:médico medica:médica duvida:dúvida duvidas:dúvidas obvio:óbvio obvia:óbvia serio:sério logico:lógico logica:lógica tecnico:técnico pratico:prático basico:básico basica:básica classico:clássico fisica:física quimica:química matematica:matemática politica:política apos:após atras:atrás atraz:atrás alias:aliás ola:olá sofa:sofá ve:vê le:lê cha:chá tenis:tênis onibus:ônibus lapis:lápis virus:vírus bonus:bônus inicio:início exercicio:exercício negocio:negócio negocios:negócios silencio:silêncio premio:prêmio predio:prédio espaco:espaço comeco:começo cabeca:cabeça forca:força preco:preço precos:preços servico:serviço faco:faço acucar:açúcar almoco:almoço moca:moça moco:moço crianca:criança criancas:crianças danca:dança licenca:licença diferenca:diferença esperanca:esperança seguranca:segurança mudanca:mudança lembranca:lembrança cansaco:cansaço abraco:abraço abracos:abraços pedaco:pedaço braco:braço bracos:braços palhaco:palhaço fumaca:fumaça praca:praça graca:graça gracas:graças conheco:conheço parabens:parabéns proprio:próprio propria:própria heroi:herói chapeu:chapéu ceu:céu papeis:papéis aneis:anéis hoteis:hotéis pasteis:pastéis movel:móvel automovel:automóvel saude:saúde conteudo:conteúdo bau:baú egoista:egoísta saida:saída juizo:juízo orgao:órgão tao:tão ta:tá to:tô eh:é ne:né neh:né hj:hoje cmg:comigo ctg:contigo msm:mesmo mt:muito mto:muito mta:muita mts:muitos mtos:muitos mtas:muitas agr:agora dps:depois td:tudo tds:todos oq:o_que oque:o_que kd:cadê cade:cadê sla:sei_lá vdd:verdade pfv:por_favor obg:obrigado fzr:fazer qnd:quando qdo:quando qto:quanto blz:beleza flw:falou vlw:valeu mds:meu_Deus nd:nada cm:com tlg:tá_ligado n:não deus:Deus derrepente:de_repente concerteza:com_certeza comcerteza:com_certeza agente:a_gente porisso:por_isso apartir:a_partir denovo:de_novo encima:em_cima porfavor:por_favor aver:a_ver seje:seja esteje:esteja menas:menos mendingo:mendigo poblema:problema pobrema:problema poblemas:problemas quiz:quis puz:pus atravez:através atraves:através analizar:analisar pesquizar:pesquisar exesso:excesso excecao:exceção excessao:exceção enchergar:enxergar chingar:xingar mecher:mexer mechendo:mexendo bixo:bicho xato:chato xata:chata dexa:deixa dexar:deixar dexei:deixei dexou:deixou bejo:beijo bejos:beijos quejo:queijo caxa:caixa baxo:baixo baxa:baixa dinhero:dinheiro primero:primeiro primera:primeira verdadero:verdadeiro brasilero:brasileiro brasilera:brasileira intero:inteiro intera:inteira otro:outro otra:outra otros:outros otras:outras poco:pouco pocos:poucos loco:louco loca:louca vo:vou trousse:trouxe trouce:trouxe fis:fiz fes:fez quizer:quiser quizesse:quisesse presiso:preciso presisa:precisa presisar:precisar aconteseu:aconteceu acontese:acontece conheser:conhecer nescessario:necessário nessesario:necessário necessario:necessário nescessidade:necessidade exelente:excelente exeto:exceto agradeso:agradeço comesar:começar comessar:começar comesou:começou comessou:começou almosso:almoço almosar:almoçar cabesa:cabeça pesoa:pessoa pesoas:pessoas trabaio:trabalho intendi:entendi intende:entende intender:entender iscola:escola istudar:estudar esquese:esquece esqueser:esquecer posivel:possível pocivel:possível mermo:mesmo frustado:frustrado pertubar:perturbar pertubado:perturbado impecilho:empecilho cabeleleiro:cabeleireiro mortandela:mortadela iorgute:iogurte previlegio:privilégio beneficiente:beneficente metereologia:meteorologia adevogado:advogado github:GitHub whatsapp:WhatsApp zap:WhatsApp youtube:YouTube instagram:Instagram insta:Instagram tiktok:TikTok google:Google javascript:JavaScript html:HTML css:CSS`
