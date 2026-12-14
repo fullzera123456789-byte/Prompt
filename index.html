@@ -270,6 +270,11 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
      <button class="chip" type="button" id="ause">Usar o texto corrigido no quadro</button>
     </div>
     <div class="opts">
+     <div class="opt"><span>Tipo de pedido</span><div class="seg" id="otipo">
+      <button type="button" data-v="auto" aria-pressed="true">Automático</button>
+      <button type="button" data-v="alterar" aria-pressed="false">Mudar programa existente</button>
+      <button type="button" data-v="criar" aria-pressed="false">Criar do zero</button>
+     </div><small class="hint" id="amode" style="width:100%;margin:0"></small></div>
      <div class="opt"><span>Plataforma</span><div class="seg" id="oplat">
       <button type="button" data-v="python" aria-pressed="true">Python</button>
       <button type="button" data-v="auto" aria-pressed="false">Automático</button>
@@ -880,14 +885,16 @@ renderFiles();
 const $=id=>document.getElementById(id);
 const {fix,formal,bullets,lists,toast}=window.PK;
 const EX='quero um programa pra controlar meus treinos da academia, tem que dar pra colocar os exercicios as series e o peso de cada dia e ver minha evolucao, com tema escuro';
-const st={plat:'python',dest:'code',nivel:'completo',v:2};
+const st={plat:'python',dest:'code',nivel:'completo',tipo:'auto',v:2};
 try{const s=JSON.parse(localStorage.getItem('corretor-avancado')||'null');if(s){$('ain').value=s.t??EX;Object.assign(st,s.o||{});if(!s.o||s.o.v!==2){st.plat='python';st.v=2}}else $('ain').value=EX}catch(e){$('ain').value=EX}
 if(st.plat==='pc')st.plat='python';
 const save=()=>{try{localStorage.setItem('corretor-avancado',JSON.stringify({t:$('ain').value,o:st}))}catch(e){}};
 function seg(id,k){const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[k]));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[k]=b.dataset.v;set();save();build()});set()}
-seg('oplat','plat');seg('odest','dest');seg('onivel','nivel');
+seg('otipo','tipo');seg('oplat','plat');seg('odest','dest');seg('onivel','nivel');
 
+const IMP={coloca:'coloque',bota:'coloque',poe:'coloque','põe':'coloque',muda:'mude',tira:'tire',adiciona:'adicione',arruma:'arrume',troca:'troque',aumenta:'aumente',diminui:'diminua',faz:'faça',deixa:'deixe',corrige:'corrija',remove:'remova',melhora:'melhore',atualiza:'atualize',cria:'crie',ajeita:'ajeite',separa:'separe',junta:'junte',organiza:'organize',mostra:'mostre',esconde:'esconda',apaga:'apague',mexe:'mexa',refaz:'refaça',acrescenta:'acrescente',inclui:'inclua',substitui:'substitua',padroniza:'padronize',ajusta:'ajuste',centraliza:'centralize'};
+const imper=s=>s.replace(/(^|[.!?,]\s+|\be\s+|\btambém\s+)(\p{L}+)/gu,(m,p,w)=>{const r=IMP[w.toLowerCase()];if(!r)return m;return p+(/^\p{Lu}/u.test(w)?r[0].toUpperCase()+r.slice(1):r)});
 const N=s=>' '+s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')+' ';
 const has=(t,re)=>re.test(t);
 
@@ -953,7 +960,9 @@ function analisa(raw){
     else plat='site';
   }
   const dom=plat==='jogo'||plat==='pyjogo'?Object.assign({nome:'jogo'},JOGO):(DOM.find(d=>d.re.test(n))||null);
-  return{t,n,plat,dom};
+  const CRIAR=/\b(cria|crie|criar|me cria|faz um|faz uma|faca um|faca uma|fazer um|fazer uma|novo programa|novo app|novo site|novo jogo|do zero|quero um|quero uma|monta um|monta uma|montar um|preciso de um|preciso de uma|desenvolve um|desenvolver um)\b/;
+  const criar=st.tipo==='criar'||(st.tipo==='auto'&&CRIAR.test(n));
+  return{t,n,plat,dom,criar};
 }
 
 const PLAT={
@@ -968,6 +977,11 @@ const PLAT={
 
 function checks(a){
   const n=a.n;
+  if(!a.criar)return[
+   {ok:(a.t.match(/\b(\p{L}+[aei]r)\b/gu)||[]).length>=1||/\b(muda|tira|coloca|adiciona|arruma|corrige|troca|aumenta|diminui|remove|bota)\b/.test(n),txt:'O que mudar',chips:[]},
+   {ok:/\b(tela|aba|abas|botao|botoes|menu|janela|pagina|parte|lista|tabela|campo|titulo|cabecalho|rodape|barra|grafico|inicio|configurac)/.test(n),txt:'Onde fica (qual tela, aba ou botão)',chips:[]},
+   {ok:/\b(quero que|tem que|deve|ficar|fique|igual|parecido|no lugar|em vez|pra|para)\b/.test(n),txt:'Como tem que ficar depois',chips:[['Igual ao resto','quero que fique igual ao resto do programa.']]}
+  ];
   return[
    {ok:st.plat!=='auto'||has(n,/\b(site|app|aplicativo|programa|jogo|game|pagina)\b/),txt:'Que tipo de projeto é',chips:[['Site','vai ser um site.'],['App de celular','vai ser um app pra usar no celular.'],['Programa de PC','vai ser um programa pra usar no computador.']]},
    {ok:st.plat==='python'||has(n,/\b(celular|pc|computador|github|navegador|windows|notebook|tablet)\b/),txt:'Onde vai usar ou publicar',chips:[['No celular','vou usar no celular.'],['No PC','vou usar no computador.'],['No GitHub','vai ficar no GitHub.']]},
@@ -997,7 +1011,7 @@ function build(){
   const contexto=frases.filter(x=>CTX.test(x)).map(x=>cap(x)+'.');
   const visPed=frases.filter(x=>!CTX.test(x)&&VISR.test(x)).map(x=>cap(x)+'.');
   const pedidos=frases.filter(x=>!CTX.test(x)&&!VISR.test(x)).map(x=>cap(lists(x))+'.');
-  objetivo=objetivo?cap(objetivo.replace(/^(quero|preciso|gostaria de|gostaria|me faz|me cria|faz|cria|fazer)\s+(que\s+)?/i,'Criar ').replace(/^Criar (um|uma) (um|uma) /i,'Criar $1 '))+'.':'';
+  objetivo=objetivo?cap(objetivo)+'.':'';
   const tec=[`Stack: ${P.stack}.`];
   if(py){
     tec.push('Rodar no Windows com o comando python main.py'+(a.plat==='pyweb'?' (ou python app.py)':'')+', usando um ambiente virtual (venv) e as dependências fixadas no requirements.txt.');
@@ -1040,11 +1054,20 @@ function build(){
   const frase=x=>{x=x.trim();if(!x)return '';x=x[0].toUpperCase()+x.slice(1);return /[.!?]$/.test(x)?x:x+'.'};
   const coisa=a.plat==='pyjogo'||a.plat==='jogo'?'jogo':py?'programa':a.plat==='app'?'app':'site';
   const L=[];
+  $('amode').textContent=a.criar?'Entendi: criar do zero':'Entendi: mudar um programa que já existe';
+  if(!a.criar){
+    const orig=imper(formal(a.t)).split(/(?<=[.!?])\s+|\n+/).map(x=>lists(x.trim())).filter(Boolean).map(frase).join(' ');
+    L.push(orig);
+    L.push('Isso é uma alteração '+(py?'num programa em Python':'num projeto')+' que já existe. Antes de mexer, leia o código atual e entenda como ele está organizado. Mude só o que eu pedi, sem reescrever o que já funciona e sem trocar nomes, telas ou a estrutura dos arquivos sem necessidade. Mantenha o mesmo estilo de código e o mesmo visual que já estão lá: se for mexer na aparência, use as mesmas cores, fontes e espaçamentos do resto do programa.');
+    L.push(py?'Se precisar de alguma biblioteca nova, adicione no requirements.txt e me avise. Não apague nem perca os dados que já estão salvos. Se precisar mudar o formato dos dados, converta os dados antigos automaticamente na primeira vez que o programa abrir. Trate os erros novos do mesmo jeito que o programa já trata, sem deixar o programa fechar sozinho.':'Não apague nem perca os dados que já estão salvos. Se precisar mudar o formato dos dados, converta os antigos automaticamente. Não adicione bibliotecas novas sem necessidade.');
+    if(code)L.push('Antes de começar, me diga em poucas linhas o que vai mudar e em quais arquivos. Depois faça as mudanças, rode '+(py?'o programa':'o projeto')+' e teste o que foi alterado e também o que já existia, pra garantir que nada quebrou. Corrija qualquer erro'+(py?' ou traceback':'')+' que aparecer. No final, me mostre um resumo do que mudou em cada arquivo.');
+    else L.push('Me mande só os trechos que mudam, dizendo em qual arquivo e em qual parte cada um entra, ou o arquivo inteiro quando a mudança for grande. No final, me diga como testar a mudança.');
+    L.push('Se alguma coisa do pedido estiver ambígua, escolha a opção mais simples e me explique no final.');
+    if(max)L.push('Depois de terminar, teste de novo as partes principais do programa'+(py?', fechando e abrindo pra ver se os dados continuam salvos':'')+', e me diga se viu algum outro problema no código que valha a pena arrumar depois, sem arrumar agora.');
+  }else{
   /* 1. o pedido dele, aprimorado */
-  let abre=objetivo?objetivo.replace(/\.$/,''):`Criar ${P.tipo}`;
-  abre=abre.replace(/^Criar\s+/i,'Crie ');
-  if(py&&!/python/i.test(abre))abre+=a.plat==='pyweb'?', feito em Python':' em Python';
-  let p1=frase(abre);
+  let p1=objetivo?frase(objetivo):frase(`Crie ${P.tipo}`);
+  if(py&&!/python/i.test(a.t))p1+=a.plat==='pyweb'?' Faça em Python, com Flask.':a.plat==='pyjogo'?' Faça em Python, com Pygame.':' Faça em Python.';
   let nv=0;
   pedidos.forEach(x=>{
     let t=x.replace(/\.$/,'');
@@ -1092,6 +1115,7 @@ function build(){
   L.push(pe);
   L.push('Todos os textos da interface devem estar em português do Brasil. Não invente nada que mude a ideia do que eu pedi. Se alguma coisa estiver ambígua, escolha a opção mais simples e me explique no final.');
   if(max)L.push((py?'Teste abrindo pelo terminal e pelo Abrir.bat, com a janela pequena e maximizada, criando, editando e apagando itens, fechando e abrindo de novo pra ver se tudo continua salvo.':'Teste no celular e no PC, criando, editando e apagando itens e recarregando a página pra ver se tudo continua salvo.')+' No final, sugira 3 melhorias pra uma próxima versão, sem fazer elas agora.');
+  }
   last=L.join('\n\n');
   if(!aiOn){$('aout').className='pout';$('aout').textContent=last;$('acount').textContent=last.split(/\s+/).length+' palavras'}
   renderChecks(a);
@@ -1147,6 +1171,8 @@ $('aai').onclick=async()=>{
 - Mantenha o texto da pessoa como base e aprimore deixando mais completo e detalhado, técnico, específico e sem ambiguidade.
 - Escreva em texto corrido, em parágrafos, como a própria pessoa pedindo. NÃO divida em checklist, NÃO use listas de tópicos nem títulos de seção.
 - Linguagem: ${st.plat==='python'?'o projeto é SEMPRE em Python (a pessoa sempre usa Python), escolha as bibliotecas certas pra isso':'a plataforma escolhida no rascunho'}.
+- Tipo de pedido: ${analisa($('ain').value).criar?'criar um projeto do zero':'ALTERAR um programa que já existe. NÃO escreva "crie um programa" nem trate como projeto novo: peça pra ler o código atual, mudar só o que foi pedido e não quebrar nada'}.
+- Não comece com "Crie" a não ser que a pessoa tenha pedido pra criar algo.
 - Destino do prompt: ${st.dest==='code'?'Claude Code (a IA cria os arquivos e testa)':'um chat de IA (a IA responde com o código)'}.
 - Escreva em português do Brasil.
 - NUNCA use travessão nem meia-risca (— ou –).
