@@ -42,6 +42,7 @@ nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px}
   <div class="top">
    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></div>
    <div><h1>Corretor</h1><div class="sub" id="hsub">Corrige na hora, direto no site</div></div>
+   <span class="iab" id="iabadge" hidden>Correção com IA</span>
   </div>
   <nav role="tablist">
    <button class="tab" role="tab" aria-selected="true" data-p="texto">Texto</button>
@@ -71,6 +72,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);min-height:44px;margin-left:auto}
 .chk input{width:18px;height:18px;accent-color:var(--ac)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.iab{margin-left:auto;font-size:13px;font-weight:800;color:var(--ok);border:1.5px solid var(--ok);border-radius:999px;padding:4px 10px;white-space:nowrap}.iab[hidden]{display:none}
 .unk{text-decoration:underline wavy #e5484d;text-decoration-thickness:1.5px;text-underline-offset:3px}
 </style>
 <div id="pane-texto" class="pane">
@@ -92,6 +94,7 @@ mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
     <button class="cp" id="cp" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copiar texto</span></button>
     <label class="chk"><input type="checkbox" id="mk" checked> Marcar o que mudou</label>
    </div>
+   <p class="hint" id="src1"></p>
    <p class="hint" id="unkn" hidden>As palavras com sublinhado vermelho eu não reconheci. Confere se estão certas ou ensina elas lá embaixo.</p>
   </section>
  </div>
@@ -525,6 +528,44 @@ return{correct,diff,load,get unknown(){return UNK},get loaded(){return !!V}};
 })();
 </script>
 <script>
+/* correção com IA: só funciona com o site aberto pelo Claude. Fora dele, usa o dicionário. */
+window.IA=(()=>{
+  let sample=null,on=false,blocked=0;
+  const cache=new Map(),pend=new Map(),subs=new Set(),want_=new Map();let timer=null;
+  const P=t=>`Corrija o texto abaixo em português do Brasil.
+Regras:
+1. Mantenha EXATAMENTE as mesmas palavras, na mesma ordem. Não troque palavras por sinônimos, não deixe formal, não acrescente nem tire nada.
+2. Corrija só ortografia, acentos, letras maiúsculas, concordância e pontuação. Se uma palavra estiver escrita errada, escreva a palavra certa que a pessoa quis digitar.
+3. Abreviações como vc, pq, tbm, hj, mt: escreva por extenso (você, porque, também, hoje, muito).
+4. Pontuação: use só ponto e vírgula onde precisar, e ponto de interrogação só em pergunta. Nunca use travessão, meia-risca, ponto e vírgula ou reticências.
+5. Mantenha gírias, risadas (kkkk) e nomes como estão.
+6. Responda SOMENTE com o texto corrigido, sem aspas e sem comentários.
+
+Texto:
+${t}`;
+  const clean=s=>s.trim().replace(/^["“]|["”]$/g,'').replace(/\s*[—–]\s*/g,', ');
+  async function ask(t){
+    if(cache.has(t))return cache.get(t);
+    if(pend.has(t))return pend.get(t);
+    const pr=(async()=>{try{const r=await sample(P(t),{modelTier:'quick'});const o=clean(r.text||'');if(o)cache.set(t,o);return o||null}
+      catch(e){if(e&&e.code==='rate_limited')blocked=Date.now()+20000;if(e&&e.code==='not_granted'){on=false}return null}
+      finally{pend.delete(t);subs.forEach(f=>{try{f()}catch(_){}})}})();
+    pend.set(t,pr);return pr;
+  }
+  function flush(){if(Date.now()<blocked){timer=setTimeout(flush,3000);return}const items=[...want_.values()];want_.clear();items.forEach(t=>ask(t))}
+  if(window.claude&&window.claude.use)window.claude.use('sample').then(s=>{if(!s)return;sample=s;on=true;
+    const b=document.getElementById('iabadge');if(b)b.hidden=false;subs.forEach(f=>{try{f()}catch(_){}})}).catch(()=>{});
+  return{
+    get:t=>cache.get((t||'').trim()),
+    want(key,t){t=(t||'').trim();if(!on||!t||cache.has(t)||pend.has(t))return;want_.set(key,t);clearTimeout(timer);timer=setTimeout(flush,800)},
+    now:t=>{t=(t||'').trim();return on&&t?ask(t):Promise.resolve(null)},
+    busy:t=>pend.has((t||'').trim()),
+    onUpdate:f=>subs.add(f),
+    get on(){return on}
+  };
+})();
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
 const inp=$('in'),out=$('out');
@@ -541,10 +582,10 @@ function run(){
   const t=inp.value;
   $('cnt').textContent=t.length+(t.length===1?' caractere':' caracteres');
   if(!t.trim()){out.className='out empty';out.textContent='O texto corrigido aparece aqui.';$('nch').textContent='';last='';return}
-  const r=Corretor.correct(t,custom);last=r;
+  const fromIA=IA.get(t);const r=fromIA||Corretor.correct(t,custom);last=r;IA.want('texto',t);
   const ch=Corretor.diff(t,r);let w=-1;
   out.className='out'+($('mk').checked?'':' nomark');
-  const U=Corretor.unknown;
+  const U=fromIA?new Set():Corretor.unknown;
   out.innerHTML=r.split(/(\s+)/).map(p=>{if(!p||/^\s+$/.test(p))return esc(p);w++;
     const bare=p.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
     let h=esc(p);if(U.has(bare))h='<span class="unk" title="Não reconheci essa palavra">'+h+'</span>';
@@ -553,6 +594,7 @@ function run(){
   if(U.size)parts.push(U.size+(U.size===1?' palavra que não reconheci':' palavras que não reconheci'));
   $('nch').textContent=parts.length?parts.join(' · '):(Corretor.loaded?'Tudo certo':'Carregando dicionário…');
   $('unkn').hidden=!U.size;
+  $('src1').textContent=IA.on?(fromIA?'Corrigido pela IA':'Correção rápida agora, a IA está revisando…'):'Correção pelo dicionário do site, sem IA';
 }
 let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,120)});
 $('mk').addEventListener('change',()=>out.classList.toggle('nomark',!$('mk').checked));
@@ -577,9 +619,11 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'
 $('addf').addEventListener('submit',e=>{
   e.preventDefault();const a=$('w1').value.trim().toLowerCase(),b=$('w2').value.trim();
   if(!a||!b||/\s/.test(a))return;
-  custom[a]=b;saveC();list();run();$('w1').value='';$('w2').value='';$('w1').focus();
+  custom[a]=b;saveC();list();run();
+IA.onUpdate(run);$('w1').value='';$('w2').value='';$('w1').focus();
 });
 list();run();
+IA.onUpdate(run);
 fetch('palavras.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(tx=>{Corretor.load(tx);run();document.dispatchEvent(new Event('dicionario'))})
   .catch(()=>{$('nch').textContent='Não consegui carregar o dicionário';});
 }
@@ -706,7 +750,7 @@ $('ccancel').onclick=()=>{$('crop').hidden=true;if(onCancel)onCancel();onOk=null
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('crop').hidden)$('ccancel').click()});
 
 /* montar o prompt */
-const fix=t=>t.trim()?Corretor.correct(t):'';
+const fix=t=>t.trim()?(IA.get(t)||Corretor.correct(t)):'';
 /* deixa o texto mais claro pra IA, sem mudar o sentido */
 const RW=[
   [/^(mano|mana|cara|véi|vei|tipo|então|enfim|bom|olha|oi|opa|ah|nossa|pô|po),\s*/i,''],
@@ -750,6 +794,7 @@ function bullets(t){
 }
 const has=(t,re)=>re.test(t);
 function build(){
+  F.forEach(k=>IA.want('p-'+k,$(k).value));
   const name=$('pn').value.trim(),d=formal(fix($('pd').value)),p=fix($('pp').value),i=fix($('pi').value);
   if(!d&&!p&&!i&&!files.length){$('pout').className='pout empty';$('pout').textContent='Escreve nas três partes que o prompt aparece aqui.';$('pcount').textContent='';last='';return}
   const all=(' '+[name,d,p,i].join(' ').toLowerCase()+' ').normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -853,10 +898,11 @@ pcp.onclick=async()=>{
   else{const rg=document.createRange();rg.selectNodeContents($('pout'));const s=getSelection();s.removeAllRanges();s.addRange(rg);pcl.textContent='Texto selecionado, copia'}
   setTimeout(()=>{pcp.classList.remove('ok');pcl.textContent='Copiar prompt'},1800);
 };
-$('pfix').onclick=()=>{
+$('pfix').onclick=async()=>{
   const before={};let n=0;
+  if(IA.on){toast('Corrigindo com IA…');await Promise.all(F.map(k=>IA.now($(k).value)))}
   F.forEach(k=>{const v=$(k).value;before[k]=v;if(!v.trim())return;
-    let c=Corretor.correct(v);if(k==='pn')c=c.replace(/\.$/,'');
+    let c=fix(v);if(k==='pn')c=c.replace(/\.$/,'');
     if(c!==v){$(k).value=c;n++}});
   saveD();build();
   if(n)toast('Texto corrigido.','Desfazer',()=>{F.forEach(k=>$(k).value=before[k]);saveD();build()});
@@ -874,6 +920,7 @@ $('pclr').onclick=()=>{
   F.forEach(k=>$(k).value='');files.splice(0).forEach(f=>URL.revokeObjectURL(f.url));saveD();renderFiles();
 };
 document.addEventListener('dicionario',build);
+IA.onUpdate(build);
 window.PK={fix,formal,bullets,lists,toast};
 show(SUBS[start]?start:'texto');
 renderFiles();
@@ -993,7 +1040,7 @@ function checks(a){
 function t2(t){return t.split(/[,.]|\se\s/).filter(s=>s.trim().split(/\s+/).length>=3).length}
 
 function build(){
-  const raw=$('ain').value;save();
+  const raw=$('ain').value;save();IA.want('adv',raw);
   if(!raw.trim()){$('aprevw').hidden=true;$('aout').className='pout empty';$('aout').textContent='Escreve o que você quer que o prompt aparece aqui.';$('acount').textContent='';last='';renderChecks(null);return}
   const a=analisa(raw),P=PLAT[a.plat],max=st.nivel==='maximo',code=st.dest==='code';
   preview(raw,a.t);
@@ -1113,13 +1160,13 @@ function build(){
 }
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function preview(raw,cor){
-  const ch=Corretor.diff(raw,cor),U=Corretor.unknown;let w=-1;
+  const ch=Corretor.diff(raw,cor),U=IA.get(raw)?new Set():Corretor.unknown;let w=-1;
   $('aprev').innerHTML=cor.split(/(\s+)/).map(p=>{if(!p||/^\s+$/.test(p))return escH(p);w++;
     const bare=p.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');let x=escH(p);
     if(U.has(bare))x='<span class="unk" title="Não reconheci essa palavra">'+x+'</span>';
     return ch.has(w)?'<mark>'+x+'</mark>':x}).join('');
   const parts=[];if(ch.size)parts.push(ch.size+(ch.size===1?' correção':' correções'));if(U.size)parts.push(U.size+(U.size===1?' não reconhecida':' não reconhecidas'));
-  $('anch').textContent=parts.join(' · ')||'Tudo certo';
+  $('anch').textContent=(parts.join(' · ')||'Tudo certo')+(IA.on?(IA.get(raw)?' · pela IA':' · IA revisando…'):'');
   $('ause').hidden=cor===raw.trim()||!ch.size;
   $('aprevw').hidden=false;
 }
@@ -1135,7 +1182,7 @@ function renderChecks(a){
 let last='',tm,aiOn=false,aiText='';
 $('ain').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{aiOn=false;setSrc();build()},200)});
 $('aclr').onclick=()=>{const v=$('ain').value;if(!v)return;$('ain').value='';aiOn=false;setSrc();build();$('ain').focus();toast('Pedido limpo.','Desfazer',()=>{$('ain').value=v;build()})};
-$('afix').onclick=()=>{const v=$('ain').value;if(!v.trim())return;const c=Corretor.correct(v);if(c===v){toast('Teu texto já tá certinho.');return}
+$('afix').onclick=async()=>{const v=$('ain').value;if(!v.trim())return;if(IA.on){toast('Corrigindo com IA…');await IA.now(v)}const c=fix(v);if(c===v){toast('Teu texto já tá certinho.');return}
   $('ain').value=c;aiOn=false;setSrc();build();toast('Texto corrigido.','Desfazer',()=>{$('ain').value=v;build()})};
 const acp=$('acp'),acl=acp.querySelector('span');
 acp.onclick=async()=>{
@@ -1188,6 +1235,7 @@ ${last}`;
   busy=false;b.disabled=false;bl.textContent='Aprimorar com IA';
 };
 document.addEventListener('dicionario',()=>{if(!aiOn)build()});
+IA.onUpdate(()=>{if(!aiOn)build()});
 build();
 }
 </script>
